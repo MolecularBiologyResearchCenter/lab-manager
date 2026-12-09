@@ -3,13 +3,14 @@ import { prisma } from '@/lib/prisma'
 import { redirect } from 'next/navigation'
 import UserInvoicesView from '@/components/UserInvoicesView'
 import { performanceTrace } from '@/lib/performance'
+import { getInvoiceSealMode } from '@/lib/invoice-settings'
 
 export default async function InvoicesPage() {
     const trace = performanceTrace('page.invoices')
     const user = await trace.measure('auth', getCurrentUser)
     if (!user) redirect('/login')
 
-    const invoices = await trace.measure('prismaQuery', () => prisma.invoice.findMany({
+    const [invoices, sealMode] = await Promise.all([trace.measure('prismaQuery', () => prisma.invoice.findMany({
         where: { userId: user.id },
         select: {
             id: true,
@@ -22,8 +23,8 @@ export default async function InvoicesPage() {
             sealedBy: true,
         },
         orderBy: [{ fiscalYear: 'desc' }, { quarter: 'desc' }],
-    }))
+    })), getInvoiceSealMode()])
     trace.finish()
 
-    return <UserInvoicesView invoices={invoices} />
+    return <UserInvoicesView invoices={invoices} sealMode={sealMode} />
 }

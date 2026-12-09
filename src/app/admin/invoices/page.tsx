@@ -4,6 +4,7 @@ import { getAnnualRegistrationFee, getCurrentQuarter, getPeriodKey, getQuarterDa
 import { redirect } from 'next/navigation'
 import InvoiceManager from './InvoiceManager'
 import { performanceTrace } from '@/lib/performance'
+import { getInvoiceSealMode } from '@/lib/invoice-settings'
 
 export default async function AdminInvoicesPage(props: { searchParams: Promise<{ period?: string }> }) {
     const trace = performanceTrace('page.admin.invoices')
@@ -14,10 +15,11 @@ export default async function AdminInvoicesPage(props: { searchParams: Promise<{
     const now = new Date()
     const todayTokyo = getTokyoDateParts(now)
     const currentPeriodKey = getPeriodKey(todayTokyo.year, getCurrentQuarter(now))
-    const [invoices, usageYears, reservationYears] = await Promise.all([
+    const [invoices, usageYears, reservationYears, sealMode] = await Promise.all([
         prisma.invoice.findMany({ select: { id: true, userId: true, fiscalYear: true, quarter: true, invoiceNumber: true, totalAmount: true, status: true, sealedAt: true, sealedBy: true, user: { select: { name: true, department: true, laboratory: true } } }, orderBy: [{ fiscalYear: 'desc' }, { quarter: 'desc' }, { user: { name: 'asc' } }] }),
         prisma.usageLog.findMany({ select: { date: true }, distinct: ['date'] }),
         prisma.reservation.findMany({ select: { startTime: true }, distinct: ['startTime'] }),
+        getInvoiceSealMode(),
     ])
     const years = new Set<number>([todayTokyo.year])
     invoices.forEach((invoice) => years.add(invoice.fiscalYear))
@@ -42,5 +44,5 @@ export default async function AdminInvoicesPage(props: { searchParams: Promise<{
     const generationTargetUserIds = [...new Set([...eligibleUsageUserIds, ...annualFeeUserIds])]
     const generationComplete = generationTargetUserIds.length > 0 && generationTargetUserIds.every((userId) => invoices.some((invoice) => invoice.userId === userId && invoice.fiscalYear === selectedPeriod.year && invoice.quarter === selectedPeriod.quarter))
     trace.finish()
-    return <InvoiceManager invoices={invoices} periods={periods} selectedPeriod={selectedPeriod} usageLogs={usageLogs} reservations={reservations} canGenerate={user.role === 'ADMIN' || user.role === 'CENTER_DIRECTOR'} canBulkSeal={user.role === 'CENTER_DIRECTOR'} generationComplete={generationComplete} hasGenerationTargets={generationTargetUserIds.length > 0} />
+    return <InvoiceManager invoices={invoices} periods={periods} selectedPeriod={selectedPeriod} usageLogs={usageLogs} reservations={reservations} canGenerate={user.role === 'ADMIN' || user.role === 'CENTER_DIRECTOR'} canBulkSeal={user.role === 'CENTER_DIRECTOR'} generationComplete={generationComplete} hasGenerationTargets={generationTargetUserIds.length > 0} sealMode={sealMode} canChangeSealMode={user.role === 'ADMIN'} />
 }

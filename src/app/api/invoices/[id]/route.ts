@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { API_ERROR_CODES, apiErrorResponse, apiSuccessResponse, createRequestId } from '@/lib/api-response'
 import { performanceTrace } from '@/lib/performance'
 import { recordAuthorizationFailure } from '@/lib/audit'
+import { getInvoiceSealMode } from '@/lib/invoice-settings'
 
 export async function GET(
     request: NextRequest,
@@ -37,6 +38,7 @@ export async function GET(
             where: { id },
             select: {
                 id: true,
+                status: true,
                 fiscalYear: true,
                 quarter: true,
                 totalAmount: true,
@@ -90,6 +92,7 @@ export async function GET(
             ...invoice,
             sealer: safeSealer,
             viewerRole: user.role,
+            sealMode: await getInvoiceSealMode(),
         }, requestId)
     } catch (error) {
         trace.finish('failure')
