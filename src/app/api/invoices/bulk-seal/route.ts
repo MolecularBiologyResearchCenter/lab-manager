@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { getCurrentUser, sealInvoices } from '@/app/actions'
 import { API_ERROR_CODES, apiErrorResponse, apiSuccessResponse, createRequestId } from '@/lib/api-response'
 import { recordAuditLog } from '@/lib/audit'
+import { getInvoiceSealMode } from '@/lib/invoice-settings'
 
 export const runtime = 'nodejs'
 
@@ -14,6 +15,7 @@ export async function POST(request: NextRequest) {
         if (user) actor = { id: user.id, name: user.name, role: user.role }
         if (!user) return apiErrorResponse(401, API_ERROR_CODES.AUTH_REQUIRED, 'ログインが必要です。', 'ログインしてから、もう一度お試しください。', requestId)
         if (user.role !== 'CENTER_DIRECTOR') return apiErrorResponse(403, API_ERROR_CODES.FORBIDDEN, 'この操作を実行する権限がありません。', 'センター長のアカウントで、もう一度お試しください。', requestId)
+        if (await getInvoiceSealMode() !== 'ENABLED') return apiErrorResponse(409, API_ERROR_CODES.CONFLICT, '電子印機能は現在一時停止中です。', '管理者が「押印あり」に変更してから押印してください。', requestId)
 
         const body = await request.json()
         const invoiceIds = Array.isArray(body?.invoiceIds) ? body.invoiceIds : []

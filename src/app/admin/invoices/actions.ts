@@ -7,6 +7,29 @@ import { requireUser } from '@/lib/auth'
 import { recordAuditLog } from '@/lib/audit'
 import { claimIdempotencyKey, completeIdempotencyKey, releaseIdempotencyKey } from '@/lib/idempotency'
 import { performanceTrace } from '@/lib/performance'
+import { getInvoiceSealMode, INVOICE_SEAL_MODES, type InvoiceSealMode } from '@/lib/invoice-settings'
+
+export async function updateInvoiceSealMode(mode: InvoiceSealMode): Promise<void> {
+    const currentUser = await requireUser()
+    if (currentUser.role !== 'ADMIN') throw new Error('請求書の押印設定を変更できるのは管理者のみです。')
+    if (!INVOICE_SEAL_MODES.includes(mode)) throw new Error('押印設定が正しくありません。')
+    const previousMode = await getInvoiceSealMode()
+    if (previousMode === mode) return
+    await prisma.invoiceSettings.upsert({
+        where: { id: 'invoice-settings' },
+        create: { id: 'invoice-settings', sealMode: mode, updatedById: currentUser.id },
+        update: { sealMode: mode, updatedById: currentUser.id },
+    })
+    await recordAuditLog({
+        actor: currentUser,
+        action: mode === 'ENABLED' ? 'INVOICE_SEAL_MODE_ENABLED' : 'INVOICE_SEAL_MODE_PAUSED',
+        targetType: 'InvoiceSettings', targetId: 'invoice-settings',
+        summary: mode === 'ENABLED' ? '請求書の押印設定を「押印あり」に変更しました。' : '請求書の押印設定を「押印一時停止」に変更しました。',
+        metadata: { previousMode, nextMode: mode, changedById: currentUser.id },
+    })
+    revalidatePath('/admin/invoices')
+    revalidatePath('/invoices')
+}
 
 export async function generateInvoicesForQuarter(year: number, quarter: number, _formData?: FormData): Promise<void> {
     const trace = performanceTrace('invoice.generate')

@@ -30,6 +30,7 @@ interface Invoice {
     id: string
     fiscalYear: number
     quarter: number
+    status: string
     totalAmount: number
     issuedDate: Date | string
     annualRegistrationFee: number | null
@@ -47,6 +48,7 @@ interface Invoice {
         sealImage: string | null
     }
     viewerRole?: string
+    sealMode?: 'PAUSED' | 'ENABLED'
 }
 
 const DEFAULT_SEAL_IMAGE = '/seals/center-director-fujioka.png'
@@ -139,7 +141,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
 
     const handleDownloadPDF = async () => {
         if (!invoice) return
-        if (!invoice.sealedAt || !invoice.sealedBy) {
+        if (invoice.sealMode !== 'PAUSED' && (!invoice.sealedAt || !invoice.sealedBy)) {
                 showInfo('案内：センター長の押印をお待ちください')
             return
         }
@@ -254,7 +256,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                     {(() => {
                         const isSealed = Boolean(invoice.sealedAt && invoice.sealedBy)
                         const isCenterDirector = invoice.viewerRole === 'CENTER_DIRECTOR'
-                        const canDownload = isSealed && !isCenterDirector
+                        const canDownload = (isSealed || (invoice.status === 'issued' && invoice.sealMode === 'PAUSED')) && !isCenterDirector
 
                         return (
                             <div>
@@ -300,6 +302,8 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                                 ? t('submissionNotice')
                                 : `ダウンロード後に印刷し、必要事項をご記入の上、${getSubmissionDeadline(invoice.fiscalYear, invoice.quarter)}までに共通事務室経理課へ提出してください。`}
                         </>
+                    ) : invoice.sealMode === 'PAUSED' ? (
+                        <><strong>{t('invoiceNotice')}:</strong> 請求書が発行されました。PDFをダウンロードできます。</>
                     ) : (
                         <>
                             <strong>{t('invoiceNotice')}:</strong> {t('waitingSeal')}

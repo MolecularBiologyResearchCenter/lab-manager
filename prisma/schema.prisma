@@ -113,6 +113,14 @@ model AuditLog {
   @@index([requestId])
 }
 
+model InvoiceSettings {
+  id          String   @id @default("invoice-settings")
+  sealMode    String   @default("PAUSED") // PAUSED, ENABLED
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+}
+
 model AdminNotification {
   id                          String    @id @default(cuid())
   type                        String
@@ -196,6 +204,9 @@ model Reservation {
   endTime     DateTime
   status      String   @default("active") // active, cancelled, rejected
   phoneNumber String? // Optional contact number (Added for better communication)
+  cancelledAt DateTime?
+  cancelledById String?
+  cancellationReason String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
