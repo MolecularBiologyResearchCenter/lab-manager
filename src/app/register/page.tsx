@@ -211,6 +211,9 @@ export default function RegisterPage() {
                                     <span className="text-lg">いいえ</span>
                                 </label>
                             </div>
+                            <p className="text-sm font-medium text-red-600">
+                                現在メーリングリストに登録されている場合、いいえを選ぶと登録が抹消されます
+                            </p>
                             <input type="hidden" name="mailingList" value={mailingList.toString()} />
                         </div>
                     </CardContent>
