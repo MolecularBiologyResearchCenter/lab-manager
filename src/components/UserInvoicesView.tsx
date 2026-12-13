@@ -51,6 +51,7 @@ export default function UserInvoicesView({ invoices, sealMode }: { invoices: Inv
                     <p className="app-page-description">{t('invoiceDescription')}</p>
                 </div>
             </div>
+            {sealMode === 'PAUSED' && <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">現在電子印機能は一時停止中です。管理者から紙の請求書が届くのをお待ちください。</p>}
             {invoices.length === 0 ? (
                 <div className="app-surface py-14 text-center text-slate-500">
                     <FileText className="mx-auto mb-4 h-10 w-10 text-slate-300" />
@@ -64,7 +65,7 @@ export default function UserInvoicesView({ invoices, sealMode }: { invoices: Inv
                     <div className="divide-y divide-slate-100">
                         {invoices.map((invoice) => {
                             const sealed = Boolean(invoice.sealedAt && invoice.sealedBy)
-                            const canDownload = invoice.status === 'issued' && (sealed || sealMode === 'PAUSED')
+                            const canDownload = invoice.status === 'issued' && sealed
                             return (
                                 <div key={invoice.id} className="grid grid-cols-[1fr_auto] items-center gap-2 px-4 py-4 md:grid-cols-[1.2fr_0.8fr_0.8fr_0.45fr] md:gap-4 md:px-5">
                                     <div>

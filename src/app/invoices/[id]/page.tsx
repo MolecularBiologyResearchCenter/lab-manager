@@ -256,7 +256,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                     {(() => {
                         const isSealed = Boolean(invoice.sealedAt && invoice.sealedBy)
                         const isCenterDirector = invoice.viewerRole === 'CENTER_DIRECTOR'
-                        const canDownload = (isSealed || (invoice.status === 'issued' && invoice.sealMode === 'PAUSED')) && !isCenterDirector
+                        const canDownload = isSealed && !isCenterDirector
 
                         return (
                             <div>
@@ -303,7 +303,7 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
                                 : `ダウンロード後に印刷し、必要事項をご記入の上、${getSubmissionDeadline(invoice.fiscalYear, invoice.quarter)}までに共通事務室経理課へ提出してください。`}
                         </>
                     ) : invoice.sealMode === 'PAUSED' ? (
-                        <><strong>{t('invoiceNotice')}:</strong> 請求書が発行されました。PDFをダウンロードできます。</>
+                        <><strong>{t('invoiceNotice')}:</strong> 現在電子印機能は一時停止中です。管理者から紙の請求書が届くのをお待ちください。</>
                     ) : (
                         <>
                             <strong>{t('invoiceNotice')}:</strong> {t('waitingSeal')}

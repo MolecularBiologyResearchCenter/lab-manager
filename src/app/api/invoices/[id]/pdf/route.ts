@@ -79,7 +79,8 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
         if (invoice.status === 'rejected') return failure(409, API_ERROR_CODES.CONFLICT, 'この請求書は現在ダウンロードできません。', '請求書の状態を確認して、もう一度お試しください。')
         const sealMode = await getInvoiceSealMode()
         const isSealed = Boolean(invoice.sealedAt && invoice.sealedBy && invoice.sealer && invoice.sealer.role === 'CENTER_DIRECTOR')
-        if (!isSealed && !(sealMode === 'PAUSED' && invoice.status === 'issued')) return failure(409, API_ERROR_CODES.CONFLICT, '押印済み請求書のみダウンロードできます。', 'センター長の押印完了後に、もう一度お試しください。')
+        const canDownloadUnsealedAsAdmin = user.role === 'ADMIN' && sealMode === 'PAUSED' && invoice.status === 'issued'
+        if (!isSealed && !canDownloadUnsealedAsAdmin) return failure(409, API_ERROR_CODES.CONFLICT, '管理者が発行済み請求書を管理します。', '電子印機能一時停止中は、管理者から紙の請求書が届くのをお待ちください。')
 
         const pdfInput = {
             invoiceNumber: invoice.invoiceNumber,
@@ -151,13 +152,13 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
                 targetType: 'Invoice',
                 targetId: invoice.id,
                 targetLabel: null,
-                summary: '押印済みPDF取得',
+                summary: isSealed ? '押印済みPDF取得' : '管理者が未押印請求書PDFを取得',
                 metadata: {
                     invoiceId: invoice.id,
                     invoiceNumber: invoice.invoiceNumber,
                     downloadedBy: user.id,
                     sealerId: invoice.sealedBy,
-                    sealedAt: invoice.sealedAt!.toISOString(),
+                    sealedAt: invoice.sealedAt?.toISOString() ?? null,
                     executedAt: executedAt.toISOString(),
                     fileSize: buffer.length,
                     pdfSha256,
