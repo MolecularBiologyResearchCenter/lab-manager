@@ -598,7 +598,10 @@ export async function register(formData: FormData): Promise<RegisterActionResult
         return { success: false, error: 'このメールアドレスはLab Managerに利用者登録済みです。ログイン画面からお試しください。' }
     }
 
-    const allowPreviewTestRegistration = process.env.VERCEL_ENV === 'preview' && process.env.PREVIEW_ALLOW_TEST_REGISTRATION === 'true'
+    // Preview uses its isolated database, so allow test registrations without
+    // requiring access to the university directory. Production keeps the
+    // Microsoft directory verification path unchanged.
+    const allowPreviewTestRegistration = process.env.VERCEL_ENV === 'preview'
     const directoryUser = registrationType === 'UNIVERSITY' && !allowPreviewTestRegistration
         ? await trace.measure('externalApi', () => verifyMicrosoftDirectoryUser(email))
         : null
