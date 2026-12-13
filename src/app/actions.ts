@@ -598,7 +598,8 @@ export async function register(formData: FormData): Promise<RegisterActionResult
         return { success: false, error: 'このメールアドレスはLab Managerに利用者登録済みです。ログイン画面からお試しください。' }
     }
 
-    const directoryUser = registrationType === 'UNIVERSITY'
+    const allowPreviewTestRegistration = process.env.VERCEL_ENV === 'preview' && process.env.PREVIEW_ALLOW_TEST_REGISTRATION === 'true'
+    const directoryUser = registrationType === 'UNIVERSITY' && !allowPreviewTestRegistration
         ? await trace.measure('externalApi', () => verifyMicrosoftDirectoryUser(email))
         : null
     if (registrationType === 'UNIVERSITY' && directoryUser && !directoryUser.ok) {
@@ -663,7 +664,7 @@ export async function register(formData: FormData): Promise<RegisterActionResult
         targetType: 'User',
         targetId: user.id,
         summary: '新規利用者を登録しました。',
-        metadata: { registrationType, affiliationType, mailingList, ...(registrationType === 'GUEST' ? { guestApproved: false } : {}) },
+        metadata: { registrationType, affiliationType, mailingList, ...(allowPreviewTestRegistration ? { previewDirectoryVerificationSkipped: true } : {}), ...(registrationType === 'GUEST' ? { guestApproved: false } : {}) },
     })
 
     // 通知の作成失敗で、利用者登録そのものをロールバックしない。
