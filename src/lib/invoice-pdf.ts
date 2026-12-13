@@ -36,8 +36,8 @@ type InvoicePdfData = {
         quantity: number
         amount: number
     }>
-    sealedAt: Date
-    sealer: {
+    sealedAt?: Date
+    sealer?: {
         name: string
         sealImage: string | null
     }
@@ -174,11 +174,12 @@ export async function generateInvoicePdf(invoice: InvoicePdfData) {
     drawText(page, font, `${invoice.fiscalYear}年 ${quarterLabel(invoice.quarter)} 分子生物実験センター利用料`, MARGIN, y - 20, 17, { maxWidth: contentWidth, align: 'center' })
     // The issue date was added after older invoices had already been sealed.
     // Keep the historical layout for those invoices so their seal hash remains valid.
-    if (invoice.includeIssuedDate !== false && invoice.annualRegistrationFee !== null) {
+    const showsIssuedDate = invoice.includeIssuedDate !== false && invoice.annualRegistrationFee !== null
+    if (showsIssuedDate) {
         drawText(page, font, `請求日：${formatDate(invoice.issuedDate)}`, MARGIN, y - 42, 10, { maxWidth: contentWidth, align: 'center' })
     }
-    drawText(page, font, '個人別請求書（研究用）', MARGIN, y - 46, 13, { maxWidth: contentWidth, align: 'center' })
-    y -= 70
+    drawText(page, font, '個人別請求書（研究用）', MARGIN, y - (showsIssuedDate ? 62 : 46), 13, { maxWidth: contentWidth, align: 'center' })
+    y -= showsIssuedDate ? 86 : 70
 
     const infoHeight = 34
     const half = contentWidth / 2
@@ -251,12 +252,14 @@ export async function generateInvoicePdf(invoice: InvoicePdfData) {
     drawCell(page, font, '振込先　分子生物実験センター', MARGIN, y - footerHeight, contentWidth / 2, footerHeight, { size: 8.5 })
     drawCell(page, font, '受注 No', MARGIN + contentWidth / 2, y - footerHeight, contentWidth / 2, footerHeight, { size: 8.5 })
 
-    const seal = await embedSeal(pdf, invoice.sealer.sealImage)
-    drawText(page, font, formatDate(new Date(invoice.sealedAt)), MARGIN, 72, 9)
-    drawText(page, font, '分子生物実験センター長', PAGE_WIDTH - MARGIN - 170, 111, 9, { maxWidth: 170, align: 'right' })
-    drawText(page, font, `${invoice.sealer.name}　印`, PAGE_WIDTH - MARGIN - 170, 87, 12, { maxWidth: 170, align: 'right' })
-    page.drawImage(seal, { x: PAGE_WIDTH - MARGIN - 64, y: 76, width: 58, height: 58, opacity: 0.82 })
-    drawText(page, font, formatSealDate(new Date(invoice.sealedAt)), PAGE_WIDTH - MARGIN - 60, 102, 6.5, { maxWidth: 50, align: 'center', color: RED })
+    if (invoice.sealedAt && invoice.sealer) {
+        const seal = await embedSeal(pdf, invoice.sealer.sealImage)
+        drawText(page, font, formatDate(new Date(invoice.sealedAt)), MARGIN, 72, 9)
+        drawText(page, font, '分子生物実験センター長', PAGE_WIDTH - MARGIN - 170, 111, 9, { maxWidth: 170, align: 'right' })
+        drawText(page, font, `${invoice.sealer.name}　印`, PAGE_WIDTH - MARGIN - 170, 87, 12, { maxWidth: 170, align: 'right' })
+        page.drawImage(seal, { x: PAGE_WIDTH - MARGIN - 64, y: 76, width: 58, height: 58, opacity: 0.82 })
+        drawText(page, font, formatSealDate(new Date(invoice.sealedAt)), PAGE_WIDTH - MARGIN - 60, 102, 6.5, { maxWidth: 50, align: 'center', color: RED })
+    }
 
     return Buffer.from(await pdf.save({ useObjectStreams: true }))
 }

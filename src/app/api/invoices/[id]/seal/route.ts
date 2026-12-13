@@ -3,6 +3,7 @@ import { getCurrentUser, sealInvoice } from '@/app/actions'
 import { API_ERROR_CODES, apiErrorResponse, apiSuccessResponse, createRequestId } from '@/lib/api-response'
 import { recordAuditLog, recordAuthorizationFailure } from '@/lib/audit'
 import { performanceTrace } from '@/lib/performance'
+import { getInvoiceSealMode } from '@/lib/invoice-settings'
 
 export const runtime = 'nodejs'
 
@@ -22,6 +23,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         if (user.role !== 'CENTER_DIRECTOR') {
             await recordAuthorizationFailure(user, 'CENTER_DIRECTOR')
             return apiErrorResponse(403, API_ERROR_CODES.FORBIDDEN, 'この操作を実行する権限がありません。', 'センター長のアカウントで、もう一度お試しください。', requestId)
+        }
+        if (await getInvoiceSealMode() !== 'ENABLED') {
+            return apiErrorResponse(409, API_ERROR_CODES.CONFLICT, '電子印機能は現在一時停止中です。', '管理者が「押印あり」に変更してから押印してください。', requestId)
         }
 
         const { id } = await params

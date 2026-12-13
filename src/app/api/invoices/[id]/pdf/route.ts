@@ -6,6 +6,7 @@ import { API_ERROR_CODES, apiErrorResponse, apiHeaders, createRequestId } from '
 import { recordAuditLog, recordAuthorizationFailure } from '@/lib/audit'
 import { sha256Pdf, validateGeneratedInvoicePdf } from '@/lib/invoice-pdf-security'
 import { performanceTrace } from '@/lib/performance'
+import { getInvoiceSealMode } from '@/lib/invoice-settings'
 
 export const runtime = 'nodejs'
 
@@ -76,7 +77,10 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
             return failure(403, API_ERROR_CODES.FORBIDDEN, 'この請求書をダウンロードする権限がありません。', '自分の請求書を選ぶか、管理者へ確認してください。')
         }
         if (invoice.status === 'rejected') return failure(409, API_ERROR_CODES.CONFLICT, 'この請求書は現在ダウンロードできません。', '請求書の状態を確認して、もう一度お試しください。')
-        if (!invoice.sealedAt || !invoice.sealedBy || !invoice.sealer || invoice.sealer.role !== 'CENTER_DIRECTOR') return failure(409, API_ERROR_CODES.CONFLICT, '押印済み請求書のみダウンロードできます。', 'センター長の押印完了後に、もう一度お試しください。')
+        const sealMode = await getInvoiceSealMode()
+        const isSealed = Boolean(invoice.sealedAt && invoice.sealedBy && invoice.sealer && invoice.sealer.role === 'CENTER_DIRECTOR')
+        const canDownloadUnsealedAsAdmin = user.role === 'ADMIN' && sealMode === 'PAUSED' && invoice.status === 'issued'
+        if (!isSealed && !canDownloadUnsealedAsAdmin) return failure(409, API_ERROR_CODES.CONFLICT, '管理者が発行済み請求書を管理します。', '電子印機能一時停止中は、管理者から紙の請求書が届くのをお待ちください。')
 
         const pdfInput = {
             invoiceNumber: invoice.invoiceNumber,
@@ -92,8 +96,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
             budgetCode: invoice.budgetCode,
             user: invoice.user,
             items: invoice.items,
-            sealedAt: invoice.sealedAt!,
-            sealer: invoice.sealer!,
+            ...(isSealed ? { sealedAt: invoice.sealedAt!, sealer: invoice.sealer! } : {}),
         }
         let buffer = await trace.measure('pdf', () => generateInvoicePdf(pdfInput))
         try {
@@ -105,7 +108,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
             return failure(error instanceof Error && error.message === 'PDF_TOO_LARGE' ? 413 : 500, API_ERROR_CODES.INVALID_REQUEST, reason, '時間をおいて、もう一度お試しください。')
         }
 
-        const sealAudit = await prisma.auditLog.findFirst({
+        const sealAudit = isSealed ? await prisma.auditLog.findFirst({
             where: {
                 action: 'INVOICE_SEAL',
                 targetType: 'Invoice',
@@ -113,7 +116,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
             },
             orderBy: { createdAt: 'desc' },
             select: { metadata: true },
-        })
+        }) : null
         const sealMetadata = sealAudit?.metadata && typeof sealAudit.metadata === 'object' && !Array.isArray(sealAudit.metadata)
             ? sealAudit.metadata as Record<string, unknown>
             : null
@@ -124,7 +127,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
         // Try both known header layouts only when the stored audit hash proves
         // which one was used for the original sealed document. This preserves
         // compatibility without weakening the seal verification.
-        if (!matchesSeal(buffer)) {
+        if (isSealed && !matchesSeal(buffer)) {
             for (const includeIssuedDate of [true, false]) {
                 const candidate = await trace.measure('pdf', () => generateInvoicePdf({ ...pdfInput, includeIssuedDate }))
                 validateGeneratedInvoicePdf(candidate)
@@ -135,7 +138,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
             }
         }
         const pdfSha256 = sha256Pdf(buffer)
-        if (!matchesSeal(buffer)) {
+        if (isSealed && !matchesSeal(buffer)) {
             return failure(409, API_ERROR_CODES.CONFLICT, '押印対象と請求書の内容が一致しません。', '請求書を再読み込みして、もう一度お試しください。')
         }
 
@@ -150,13 +153,13 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
                 targetType: 'Invoice',
                 targetId: invoice.id,
                 targetLabel: null,
-                summary: '押印済みPDF取得',
+                summary: isSealed ? '押印済みPDF取得' : '管理者が未押印請求書PDFを取得',
                 metadata: {
                     invoiceId: invoice.id,
                     invoiceNumber: invoice.invoiceNumber,
                     downloadedBy: user.id,
                     sealerId: invoice.sealedBy,
-                    sealedAt: invoice.sealedAt!.toISOString(),
+                    sealedAt: invoice.sealedAt?.toISOString() ?? null,
                     executedAt: executedAt.toISOString(),
                     fileSize: buffer.length,
                     pdfSha256,
