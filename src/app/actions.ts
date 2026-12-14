@@ -29,6 +29,7 @@ import {
 } from '@/lib/auth'
 import {
     createAdminPasswordResetCode,
+    generateTemporaryPassword,
     hashPassword,
     hashPasswordResetToken,
     validatePassword,
@@ -50,7 +51,7 @@ const concurrentReservationError = '同時に別の予約が登録されまし�
 const reservationFailedError = '予約処理中にエラーが発生しました。画面を更新して、もう一度お試しください。'
 type ReservationActionResult = { success: true } | { success: false; error: string }
 type LoginActionResult = { success: true } | { success: false; error: string }
-type RegisterActionResult = { success: true; notice?: string; pendingApproval?: boolean } | { success: false; error: string }
+type RegisterActionResult = { success: true; generatedPassword: string; notice?: string; pendingApproval?: boolean } | { success: false; error: string }
 
 const authAuditActor = { name: '認証システム', role: 'SYSTEM' }
 const genericLoginError = 'アカウントまたはパスワードが正しくありません。'
@@ -549,7 +550,6 @@ export async function register(formData: FormData): Promise<RegisterActionResult
     const affiliationType = String(formData.get('affiliationType') || '').trim()
     const mailingList = registrationType === 'UNIVERSITY' && formData.get('mailingList') === 'true'
     const email = normalizeEmail(formData.get('email'))
-    const password = String(formData.get('password') || '')
     const department = String(formData.get('department') || '').trim()
     const laboratory = String(formData.get('laboratory') || '').trim()
     const extension = String(formData.get('extension') || '').trim()
@@ -561,7 +561,7 @@ export async function register(formData: FormData): Promise<RegisterActionResult
     if (!['UNIVERSITY', 'GUEST'].includes(registrationType)) {
         return { success: false, error: '登録区分を選択してください。' }
     }
-    if (!lastName || !firstName || !lastNameKana || !firstNameKana || (registrationType === 'UNIVERSITY' && !employeeId) || !affiliationType || !email || !password || !department || !laboratory) {
+    if (!lastName || !firstName || !lastNameKana || !firstNameKana || (registrationType === 'UNIVERSITY' && !employeeId) || !affiliationType || !email || !department || !laboratory) {
         return { success: false, error: '必須項目を入力してください。' }
     }
     if (registrationType === 'UNIVERSITY' && !isKitasatoEmail(email)) {
@@ -579,11 +579,6 @@ export async function register(formData: FormData): Promise<RegisterActionResult
     }
     if (!['FACULTY_STAFF', 'GRADUATE_STUDENT', 'UNDERGRADUATE_STUDENT'].includes(affiliationType)) {
         return { success: false, error: '所属区分を選択してください。' }
-    }
-
-    // Password validation: at least 8 characters, alphanumeric
-    if (!validatePassword(password)) {
-        return { success: false, error: 'パスワードは英小文字と数字を含む8文字以上で入力してください。' }
     }
 
     const name = `${lastName} ${firstName}`
@@ -630,7 +625,8 @@ export async function register(formData: FormData): Promise<RegisterActionResult
         }
     }
 
-    const passwordHash = await hashPassword(password)
+    const generatedPassword = generateTemporaryPassword()
+    const passwordHash = await hashPassword(generatedPassword)
     let user: { id: string }
     try {
         user = await trace.measure('prismaQuery', () => prisma.user.create({
@@ -735,13 +731,14 @@ export async function register(formData: FormData): Promise<RegisterActionResult
 
     if (registrationType === 'GUEST') {
         trace.finish()
-        return { success: true, pendingApproval: true, notice: '登録を受け付けました。管理者の承認後にログインできます。' }
+        return { success: true, generatedPassword, pendingApproval: true, notice: '登録を受け付けました。管理者の承認後にログインできます。' }
     }
 
     await setSessionCookie(user.id)
     trace.finish()
     return {
         success: true,
+        generatedPassword,
         ...(mailingListAlreadyRegistered
             ? { notice: 'このメールアドレスはMicrosoft 365メーリングリストに登録済みです。Lab Managerの利用者登録は完了しました。' }
             : {}),
@@ -819,8 +816,8 @@ export async function issuePasswordResetCode(requestId: string) {
     return { code: resetCode.code, expiresAt: resetCode.expiresAt.toISOString() }
 }
 
-export async function resetPasswordWithCode(code: string, newPassword: string) {
-    if (!code.trim() || !validatePassword(newPassword)) {
+export async function resetPasswordWithCode(code: string) {
+    if (!code.trim()) {
         await recordAuditLog({ actor: authAuditActor, action: 'RESET_FAILED', targetType: 'Authentication', summary: 'パスワード再設定に失敗しました。' })
         throw new Error(invalidPasswordResetCodeMessage)
     }
@@ -832,7 +829,8 @@ export async function resetPasswordWithCode(code: string, newPassword: string) {
         throw new Error(invalidPasswordResetCodeMessage)
     }
     const codeHash = hashPasswordResetToken(code.trim())
-    const passwordHash = await hashPassword(newPassword)
+    const generatedPassword = generateTemporaryPassword()
+    const passwordHash = await hashPassword(generatedPassword)
     try {
         const result = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
             const request = await tx.passwordResetRequest.findFirst({ where: { codeHash, usedAt: null, invalidatedAt: null }, select: { id: true, userId: true, codeExpiresAt: true, attempts: true } })
@@ -851,6 +849,7 @@ export async function resetPasswordWithCode(code: string, newPassword: string) {
         }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
 
         await recordAuditLog({ actor: authAuditActor, action: 'RESET_COMPLETED', targetType: 'User', targetId: result.id, summary: 'パスワードを変更しました。' })
+        return { generatedPassword }
     } catch (error) {
         const expired = error instanceof Error && error.message === 'RESET_EXPIRED'
         await recordAuditLog({ actor: authAuditActor, action: expired ? 'RESET_EXPIRED' : 'RESET_FAILED', targetType: 'Authentication', summary: expired ? '期限切れのリセットコードを使用しました。' : 'パスワード再設定に失敗しました。' })
@@ -1465,15 +1464,13 @@ export async function updateUserProfileByAdmin(
     revalidatePath('/mypage')
 }
 
-export async function adminSetUserPassword(userId: string, newPassword: string) {
+export async function adminSetUserPassword(userId: string) {
     const currentUser = await requireAdmin()
-    if (!validatePassword(newPassword)) {
-        throw new Error('パスワードは英小文字と数字を含む8文字以上で入力してください。')
-    }
+    const generatedPassword = generateTemporaryPassword()
     await prisma.user.update({
         where: { id: userId },
         data: {
-            password: await hashPassword(newPassword),
+            password: await hashPassword(generatedPassword),
             passwordResetTokenHash: null,
             passwordResetTokenExpiresAt: null,
         },
@@ -1486,6 +1483,9 @@ export async function adminSetUserPassword(userId: string, newPassword: string) 
         targetId: userId,
         summary: '管理者がユーザーのパスワードを再設定しました。',
     })
+
+    revalidatePath('/admin/users')
+    return { generatedPassword }
 
 }
 

@@ -1,8 +1,12 @@
-import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'crypto'
+import { createHash, randomBytes, randomInt, scrypt as scryptCallback, timingSafeEqual } from 'crypto'
 import { promisify } from 'util'
 
 const scrypt = promisify(scryptCallback)
 const KEY_LENGTH = 64
+const UPPERCASE = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
+const LOWERCASE = 'abcdefghijkmnopqrstuvwxyz'
+const DIGITS = '23456789'
+const PASSWORD_ALPHABET = `${UPPERCASE}${LOWERCASE}${DIGITS}`
 
 export function isPasswordHash(value: string): boolean {
     return value.startsWith('scrypt$')
@@ -12,6 +16,21 @@ export async function hashPassword(password: string): Promise<string> {
     const salt = randomBytes(16).toString('hex')
     const derivedKey = await scrypt(password, salt, KEY_LENGTH) as Buffer
     return `scrypt$${salt}$${derivedKey.toString('hex')}`
+}
+
+/** Generate a one-time password without using client-side or predictable randomness. */
+export function generateTemporaryPassword(): string {
+    const characters = [
+        UPPERCASE[randomInt(UPPERCASE.length)],
+        LOWERCASE[randomInt(LOWERCASE.length)],
+        DIGITS[randomInt(DIGITS.length)],
+    ]
+    while (characters.length < 10) characters.push(PASSWORD_ALPHABET[randomInt(PASSWORD_ALPHABET.length)])
+    for (let index = characters.length - 1; index > 0; index -= 1) {
+        const swapIndex = randomInt(index + 1)
+        ;[characters[index], characters[swapIndex]] = [characters[swapIndex], characters[index]]
+    }
+    return characters.join('')
 }
 
 export async function verifyPassword(password: string, storedValue: string): Promise<boolean> {

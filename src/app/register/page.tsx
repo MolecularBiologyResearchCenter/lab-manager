@@ -8,7 +8,6 @@ import { Card, CardContent, CardHeader, CardFooter } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import Link from 'next/link'
 import { showError, showInfo } from '@/lib/error-notifier'
-import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import Image from 'next/image'
 import { isKitasatoEmail, KITASATO_EMAIL_ERROR, KITASATO_EMAIL_HINT, normalizeEmail } from '@/lib/university-email'
@@ -16,9 +15,10 @@ import { isKitasatoEmail, KITASATO_EMAIL_ERROR, KITASATO_EMAIL_HINT, normalizeEm
 type RegistrationType = 'UNIVERSITY' | 'GUEST'
 
 export default function RegisterPage() {
-    const router = useRouter()
     const [mailingList, setMailingList] = useState(true)
     const [registrationType, setRegistrationType] = useState<RegistrationType>('UNIVERSITY')
+    const [generatedPassword, setGeneratedPassword] = useState<string | null>(null)
+    const [passwordCopied, setPasswordCopied] = useState(false)
 
     async function handleSubmit(formData: FormData) {
         try {
@@ -34,8 +34,9 @@ export default function RegisterPage() {
                 showError(result.error)
                 return
             }
+            setGeneratedPassword(result.generatedPassword)
+            setPasswordCopied(false)
             if (result.notice) showInfo(result.notice)
-            router.replace(result.pendingApproval ? '/login' : '/')
         } catch (error) {
             console.error('利用者登録に失敗しました。', error)
             showError('登録処理中にエラーが発生しました。時間をおいて、もう一度お試しください。')
@@ -149,11 +150,8 @@ export default function RegisterPage() {
                                 </div>
                             </div>
                         )}
-                        <div className="space-y-2">
-                            <Label htmlFor="password">
-                                パスワード <span className="text-sm font-normal text-gray-500 ml-1">（英数小文字8文字以上）</span>
-                            </Label>
-                            <Input id="password" name="password" type="password" required className="h-11 rounded-xl border-slate-300 text-base" />
+                        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-700">
+                            安全なアカウント管理のため、パスワードはシステムが安全な乱数で自動生成します。ご自身で設定することはできません。登録完了後に表示されたパスワードは、画面を離れると再表示できません。必ず安全な場所に保存してください。紛失した場合は管理者へ再発行を依頼してください。
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="department">学部など</Label>
@@ -218,9 +216,23 @@ export default function RegisterPage() {
                         </div>
                     </CardContent>
                     <CardFooter className="flex flex-col space-y-4 px-6 pb-7 md:px-8">
-                        <Button type="submit" className="h-12 w-full rounded-xl bg-blue-700 text-base font-semibold text-white hover:bg-blue-800">
+                        {generatedPassword && (
+                            <div className="w-full rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-950">
+                                <p className="font-semibold">登録が完了しました。</p>
+                                <p className="mt-2 text-sm">あなたのパスワード（この画面を離れると再表示できません）</p>
+                                <div className="mt-2 flex items-center gap-2">
+                                    <code className="min-w-0 flex-1 break-all rounded-lg bg-white px-3 py-2 font-mono text-lg tracking-wider">{generatedPassword}</code>
+                                    <Button type="button" variant="outline" onClick={async () => { await navigator.clipboard.writeText(generatedPassword); setPasswordCopied(true) }}>
+                                        {passwordCopied ? 'コピー済み' : 'コピー'}
+                                    </Button>
+                                </div>
+                                {resultPendingApprovalMessage(registrationType) && <p className="mt-2 text-sm">{resultPendingApprovalMessage(registrationType)}</p>}
+                            </div>
+                        )}
+                        {!generatedPassword && <Button type="submit" className="h-12 w-full rounded-xl bg-blue-700 text-base font-semibold text-white hover:bg-blue-800">
                             登録する
-                        </Button>
+                        </Button>}
+                        {generatedPassword && <Link href="/login" className="w-full rounded-xl bg-blue-700 py-3 text-center text-base font-semibold text-white hover:bg-blue-800">ログイン画面へ</Link>}
                         <div className="text-sm text-center text-gray-600">
                             既にアカウントをお持ちの方は{' '}
                             <Link href="/login" className="text-blue-600 hover:text-blue-700 font-medium hover:underline">
@@ -232,4 +244,8 @@ export default function RegisterPage() {
             </Card>
         </div>
     )
+}
+
+function resultPendingApprovalMessage(registrationType: RegistrationType) {
+    return registrationType === 'GUEST' ? '学外ゲストは管理者の承認後にログインできます。' : ''
 }
