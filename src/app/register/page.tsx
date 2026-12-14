@@ -151,7 +151,8 @@ export default function RegisterPage() {
                             </div>
                         )}
                         <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-700">
-                            安全なアカウント管理のため、パスワードはシステムが安全な乱数で自動生成します。ご自身で設定することはできません。登録完了後に表示されたパスワードは、画面を離れると再表示できません。必ず安全な場所に保存してください。紛失した場合は管理者へ再発行を依頼してください。
+                            パスワードは安全のため、ご自身では設定できません。<br />
+                            登録完了後に一度だけ表示されるため、必ず保存してください。
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="department">学部など</Label>
