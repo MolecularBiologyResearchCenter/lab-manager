@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build",
-    "vercel-build": "prisma db execute --file prisma/ensure-idempotency-key-table.sql && prisma generate && next build",
+    "vercel-build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
     "test": "npm run security:check && npm run test:reservation && npm run test:reservation-regression && npm run test:performance && npm run test:invoice-period && npm run test:university-email && tsx scripts/security-business-flow-self-test.ts",
