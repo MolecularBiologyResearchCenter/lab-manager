@@ -259,6 +259,11 @@ export async function generateInvoicePdf(invoice: InvoicePdfData) {
         drawText(page, font, `${invoice.sealer.name}　印`, PAGE_WIDTH - MARGIN - 170, 87, 12, { maxWidth: 170, align: 'right' })
         page.drawImage(seal, { x: PAGE_WIDTH - MARGIN - 64, y: 76, width: 58, height: 58, opacity: 0.82 })
         drawText(page, font, formatSealDate(new Date(invoice.sealedAt)), PAGE_WIDTH - MARGIN - 60, 102, 6.5, { maxWidth: 50, align: 'center', color: RED })
+    } else {
+        // Unsealed invoices still retain the paper-signature fields. The
+        // paused mode removes only the electronic seal image and seal date.
+        drawText(page, font, '分子生物実験センター長', PAGE_WIDTH - MARGIN - 170, 111, 9, { maxWidth: 170, align: 'right' })
+        drawText(page, font, '藤岡　正人　印', PAGE_WIDTH - MARGIN - 170, 87, 12, { maxWidth: 170, align: 'right' })
     }
 
     return Buffer.from(await pdf.save({ useObjectStreams: true }))
