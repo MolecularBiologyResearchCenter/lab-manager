@@ -51,8 +51,32 @@ model User {
   adminNotificationReads   AdminNotificationRead[] @relation("AdminNotificationReader")
   passwordResetRequests    PasswordResetRequest[]
   affiliationChanges       UserAffiliationChange[]
+  resetArchive             UserResetArchive?
 
   @@index([passwordResetTokenHash])
+}
+
+// Keeps only the minimum Lab Manager-side linkage needed to restore a reset
+// user without touching Microsoft 365 membership. No password or token is
+// stored here.
+model UserResetArchive {
+  id                       String    @id @default(cuid())
+  userId                   String    @unique
+  resetBatchId             String
+  email                    String
+  mailingList              Boolean
+  microsoftDirectoryUserId String?
+  microsoftGroupSyncStatus String
+  microsoftGroupSyncAt     DateTime?
+  originalEnrollmentStatus String
+  resetAt                  DateTime  @default(now())
+  restoredAt               DateTime?
+  restoredById             String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([resetBatchId])
+  @@index([email])
 }
 
 model PasswordResetRequest {
@@ -74,14 +98,14 @@ model PasswordResetRequest {
 }
 
 model UserAffiliationChange {
-  id             String   @id @default(cuid())
-  userId         String
-  previousType   String
-  nextType       String
-  effectiveFrom  DateTime
-  changedById    String?
-  changedByName  String
-  changedAt      DateTime @default(now())
+  id            String   @id @default(cuid())
+  userId        String
+  previousType  String
+  nextType      String
+  effectiveFrom DateTime
+  changedById   String?
+  changedByName String
+  changedAt     DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -197,18 +221,18 @@ model Equipment {
 }
 
 model Reservation {
-  id          String   @id @default(cuid())
-  equipmentId String
-  userId      String
-  startTime   DateTime
-  endTime     DateTime
-  status      String   @default("active") // active, cancelled, rejected
-  phoneNumber String? // Optional contact number (Added for better communication)
-  cancelledAt DateTime?
-  cancelledById String?
+  id                 String    @id @default(cuid())
+  equipmentId        String
+  userId             String
+  startTime          DateTime
+  endTime            DateTime
+  status             String    @default("active") // active, cancelled, rejected
+  phoneNumber        String? // Optional contact number (Added for better communication)
+  cancelledAt        DateTime?
+  cancelledById      String?
   cancellationReason String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   equipment Equipment @relation(fields: [equipmentId], references: [id])
   user      User      @relation(fields: [userId], references: [id])
@@ -255,9 +279,9 @@ model Invoice {
   endDate    DateTime
 
   // 金額情報
-  totalAmount Float
-  affiliationTypeSnapshot String? // 請求書作成時点の所属区分
-  annualRegistrationFee   Float?   // 年間登録料（設定されている場合）
+  totalAmount                   Float
+  affiliationTypeSnapshot       String? // 請求書作成時点の所属区分
+  annualRegistrationFee         Float? // 年間登録料（設定されている場合）
   annualRegistrationPeriodStart DateTime?
   annualRegistrationPeriodEnd   DateTime?
 
@@ -302,8 +326,8 @@ model InvoiceItem {
 
 // Numeric performance samples only; never store request payloads or identities.
 model PerformanceSample {
-  id String @id
-  category String
+  id         String   @id
+  category   String
   recordedAt DateTime @db.Timestamptz(3)
   durationMs Float
 

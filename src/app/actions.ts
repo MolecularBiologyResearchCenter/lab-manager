@@ -586,10 +586,19 @@ export async function register(formData: FormData): Promise<RegisterActionResult
 
     const existingUser = await trace.measure('prismaQuery', () => prisma.user.findUnique({
         where: { email },
-        select: { id: true },
+        select: {
+            id: true,
+            role: true,
+            enrollmentStatus: true,
+            resetArchive: { select: { id: true, mailingList: true } },
+        },
     }))
 
-    if (existingUser) {
+    const isResetUserReRegistration = existingUser?.role === 'USER'
+        && existingUser.enrollmentStatus !== 'ACTIVE'
+        && existingUser.resetArchive !== null
+
+    if (existingUser && !isResetUserReRegistration) {
         return { success: false, error: 'このメールアドレスはLab Managerに利用者登録済みです。ログイン画面からお試しください。' }
     }
 
@@ -616,8 +625,11 @@ export async function register(formData: FormData): Promise<RegisterActionResult
         }
     }
 
-    let mailingListAlreadyRegistered = false
-    if (mailingList) {
+    // A reset user keeps the Lab Manager-side Microsoft 365 linkage. Reuse it
+    // without asking Graph to remove or overwrite group membership.
+    const effectiveMailingList = isResetUserReRegistration ? existingUser.resetArchive!.mailingList : mailingList
+    let mailingListAlreadyRegistered = isResetUserReRegistration && effectiveMailingList
+    if (effectiveMailingList && !isResetUserReRegistration) {
         try {
             mailingListAlreadyRegistered = await trace.measure('externalApi', () => getMicrosoftGroupMembershipStatus(email)) === 'member'
         } catch {
@@ -629,7 +641,33 @@ export async function register(formData: FormData): Promise<RegisterActionResult
     const passwordHash = await hashPassword(generatedPassword)
     let user: { id: string }
     try {
-        user = await trace.measure('prismaQuery', () => prisma.user.create({
+        user = await trace.measure('prismaQuery', () => isResetUserReRegistration
+            ? prisma.user.update({
+                where: { id: existingUser.id },
+                data: {
+                    name,
+                    nameKana,
+                    employeeId,
+                    affiliationType,
+                    registrationType,
+                    guestInstitution: registrationType === 'GUEST' ? guestInstitution : null,
+                    guestPurpose: registrationType === 'GUEST' ? guestPurpose : null,
+                    guestHostName: registrationType === 'GUEST' ? guestHostName : null,
+                    guestValidUntil,
+                    guestApproved: registrationType === 'UNIVERSITY',
+                    mailingList: effectiveMailingList,
+                    email,
+                    password: passwordHash,
+                    passwordResetTokenHash: null,
+                    passwordResetTokenExpiresAt: null,
+                    enrollmentStatus: 'ACTIVE',
+                    department,
+                    laboratory,
+                    extension,
+                },
+                select: { id: true },
+            })
+            : prisma.user.create({
             data: {
                 name,
                 nameKana,
@@ -641,7 +679,7 @@ export async function register(formData: FormData): Promise<RegisterActionResult
                 guestHostName: registrationType === 'GUEST' ? guestHostName : null,
                 guestValidUntil,
                 guestApproved: registrationType === 'UNIVERSITY',
-                mailingList,
+                mailingList: effectiveMailingList,
                 email,
                 password: passwordHash,
                 department,
@@ -657,13 +695,20 @@ export async function register(formData: FormData): Promise<RegisterActionResult
         throw error
     }
 
+    if (isResetUserReRegistration) {
+        await prisma.userResetArchive.update({
+            where: { userId: user.id },
+            data: { restoredAt: new Date(), restoredById: null },
+        })
+    }
+
     await recordAuditLog({
         actor: authAuditActor,
-        action: registrationType === 'GUEST' ? 'GUEST_REGISTER' : 'USER_REGISTER',
+        action: isResetUserReRegistration ? 'USER_REREGISTER' : (registrationType === 'GUEST' ? 'GUEST_REGISTER' : 'USER_REGISTER'),
         targetType: 'User',
         targetId: user.id,
         summary: '新規利用者を登録しました。',
-        metadata: { registrationType, affiliationType, mailingList, ...(allowPreviewTestRegistration ? { previewDirectoryVerificationSkipped: true } : {}), ...(registrationType === 'GUEST' ? { guestApproved: false } : {}) },
+        metadata: { registrationType, affiliationType, mailingList: effectiveMailingList, ...(isResetUserReRegistration ? { reusedResetMailingList: true } : {}), ...(allowPreviewTestRegistration ? { previewDirectoryVerificationSkipped: true } : {}), ...(registrationType === 'GUEST' ? { guestApproved: false } : {}) },
     })
 
     // 通知の作成失敗で、利用者登録そのものをロールバックしない。
@@ -714,7 +759,7 @@ export async function register(formData: FormData): Promise<RegisterActionResult
         console.error('新規利用者登録通知の作成に失敗しました。登録処理は完了しています。')
     }
 
-    if (registrationType === 'UNIVERSITY' && mailingList) {
+    if (registrationType === 'UNIVERSITY' && effectiveMailingList && !isResetUserReRegistration) {
         try {
             await syncUserMicrosoftGroupMembership({ userId: user.id, name, email, enabled: true })
         } catch {

@@ -15,6 +15,8 @@
     "security:check": "tsx scripts/security-self-test.ts",
     "password:migrate": "tsx scripts/hash-existing-passwords.ts",
     "password:reset-preview-admin": "tsx scripts/reset-preview-admin.ts",
+    "users:reset-production": "tsx scripts/reset-production-users.ts",
+    "test:user-reset-safety": "tsx scripts/user-reset-safety-self-test.ts",
     "test:password-generation": "tsx scripts/password-generation-self-test.ts",
     "test:reservation": "tsx scripts/reservation-rules-self-test.ts",
     "test:reservation-regression": "tsx scripts/reservation-regression-self-test.ts",
