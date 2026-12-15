@@ -11,7 +11,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { ArrowLeft, Download, KeyRound, Trash2 } from 'lucide-react'
+import { ArrowLeft, Download, Trash2 } from 'lucide-react'
 import {
     Dialog,
     DialogContent,
@@ -20,7 +20,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog'
-import { adminSetUserPassword, deleteUser, updateUserProfileByAdmin } from '@/app/actions'
+import { deleteUser, updateUserProfileByAdmin } from '@/app/actions'
 import { showError, showSuccess } from '@/lib/error-notifier'
 import { useRouter } from 'next/navigation'
 import { useState, useEffect } from 'react'
@@ -84,11 +84,6 @@ export default function UsersPage() {
     const [csvStartNo, setCsvStartNo] = useState('1')
     const [csvEndNo, setCsvEndNo] = useState('')
     const [csvError, setCsvError] = useState('')
-    const [resetDialogOpen, setResetDialogOpen] = useState(false)
-    const [userToReset, setUserToReset] = useState<User | null>(null)
-    const [resetPassword, setResetPassword] = useState<string | null>(null)
-    const [resetPasswordCopied, setResetPasswordCopied] = useState(false)
-    const [resetting, setResetting] = useState(false)
 
     useEffect(() => {
         fetchUsers()
@@ -137,28 +132,6 @@ export default function UsersPage() {
         setSelectedEnrollmentStatus(user.enrollmentStatus)
         setGuestApproved(user.guestApproved)
         setEditDialogOpen(true)
-    }
-
-    const openResetDialog = (e: React.MouseEvent, user: User) => {
-        e.preventDefault()
-        e.stopPropagation()
-        setUserToReset(user)
-        setResetPassword(null)
-        setResetPasswordCopied(false)
-        setResetDialogOpen(true)
-    }
-
-    const confirmReset = async () => {
-        if (!userToReset) return
-        setResetting(true)
-        try {
-            const result = await adminSetUserPassword(userToReset.id)
-            setResetPassword(result.generatedPassword)
-        } catch (error) {
-            showError('パスワードの再発行に失敗しました: ' + (error as Error).message)
-        } finally {
-            setResetting(false)
-        }
     }
 
     const confirmDelete = async () => {
@@ -406,15 +379,6 @@ export default function UsersPage() {
                                                 <Button
                                                     variant="ghost"
                                                     size="sm"
-                                                    onClick={(e) => openResetDialog(e, user)}
-                                                    className="text-amber-600 hover:text-amber-800 hover:bg-amber-50"
-                                                    title="パスワードを再発行"
-                                                >
-                                                    <KeyRound className="h-4 w-4" />
-                                                </Button>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
                                                     onClick={(e) => openDeleteDialog(e, user)}
                                                     className="text-red-600 hover:text-red-800 hover:bg-red-50"
                                                 >
@@ -578,36 +542,6 @@ export default function UsersPage() {
                             保存
                         </Button>
                     </DialogFooter>
-                </DialogContent>
-            </Dialog>
-
-            <Dialog open={resetDialogOpen} onOpenChange={setResetDialogOpen}>
-                <DialogContent className="max-w-md rounded-2xl border-slate-200 bg-white">
-                    <DialogHeader>
-                        <DialogTitle>パスワードを再発行</DialogTitle>
-                        <DialogDescription>
-                            {userToReset?.name} さんのパスワードを初期化し、サーバーで新しい乱数を生成します。
-                        </DialogDescription>
-                    </DialogHeader>
-                    {!resetPassword ? (
-                        <div className="space-y-4 py-4">
-                            <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-700">現在のパスワードは無効になります。表示された新しいパスワードは今回だけ確認できます。必ず利用者へ安全に伝えてください。</p>
-                            <DialogFooter>
-                                <Button variant="outline" onClick={() => setResetDialogOpen(false)}>キャンセル</Button>
-                                <Button onClick={confirmReset} disabled={resetting} className="bg-blue-600 text-white hover:bg-blue-700">{resetting ? '発行中...' : '再発行する'}</Button>
-                            </DialogFooter>
-                        </div>
-                    ) : (
-                        <div className="space-y-4 py-4">
-                            <p className="font-semibold text-emerald-800">再発行が完了しました。このパスワードは再表示できません。</p>
-                            <div className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 p-3">
-                                <code className="min-w-0 flex-1 break-all font-mono text-lg tracking-wider text-emerald-950">{resetPassword}</code>
-                                <Button type="button" variant="outline" onClick={async () => { await navigator.clipboard.writeText(resetPassword); setResetPasswordCopied(true) }}>{resetPasswordCopied ? 'コピー済み' : 'コピー'}</Button>
-                            </div>
-                            <p className="text-sm leading-6 text-slate-600">パスワードそのものは監査ログやAPIには保存されません。安全な経路で利用者へ伝えてください。</p>
-                            <DialogFooter><Button onClick={() => setResetDialogOpen(false)}>閉じる</Button></DialogFooter>
-                        </div>
-                    )}
                 </DialogContent>
             </Dialog>
 
