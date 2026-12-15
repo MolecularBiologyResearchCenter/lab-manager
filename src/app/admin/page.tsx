@@ -16,8 +16,6 @@ import { getAuthenticatedUser } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import { formatTokyoDate, formatTokyoTime } from '@/lib/date-format'
 import AdminNotificationsCard from '@/components/AdminNotificationsCard'
-import AdminPasswordResetRequests from '@/components/AdminPasswordResetRequests'
-import { getPasswordResetRequests } from '@/app/actions'
 import { performanceTrace } from '@/lib/performance'
 
 export default async function AdminPage(props: { searchParams: Promise<{ month?: string; year?: string }> }) {
@@ -26,7 +24,6 @@ export default async function AdminPage(props: { searchParams: Promise<{ month?:
         const currentUser = await trace.measure('auth', getAuthenticatedUser)
         if (!currentUser) { trace.finish('success', { status: 307 }); redirect('/login') }
         if (currentUser.role !== 'ADMIN') { trace.finish('success', { status: 307 }); redirect('/') }
-        const passwordResetRequests = await trace.measure('prismaQuery', getPasswordResetRequests)
         const searchParams = await props.searchParams
 
         // Date Filtering Logic
@@ -233,8 +230,6 @@ export default async function AdminPage(props: { searchParams: Promise<{ month?:
 
                 <div className="mx-auto w-full max-w-[800px] space-y-6">
                     <AdminNotificationsCard />
-
-                    <AdminPasswordResetRequests initialRequests={passwordResetRequests} />
 
                     <Card className="h-full">
                         <CardHeader className="flex flex-row items-center justify-between gap-4">
