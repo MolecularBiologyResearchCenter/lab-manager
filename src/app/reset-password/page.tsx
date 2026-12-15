@@ -1,73 +1,17 @@
-'use client'
-
-import { Suspense, useState } from 'react'
-import { resetPasswordWithCode } from '@/app/actions'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { showError, showSuccess } from '@/lib/error-notifier'
-
-function ResetPasswordForm() {
-    const [submitting, setSubmitting] = useState(false)
-    const [generatedPassword, setGeneratedPassword] = useState<string | null>(null)
-    const [passwordCopied, setPasswordCopied] = useState(false)
-
-    async function handleSubmit(formData: FormData) {
-        const code = String(formData.get('code') || '')
-        setSubmitting(true)
-        try {
-            const result = await resetPasswordWithCode(code)
-            setGeneratedPassword(result.generatedPassword)
-            showSuccess('パスワードを変更しました。表示されたパスワードを保存してください。')
-        } catch (error) {
-            showError((error as Error).message)
-        } finally {
-            setSubmitting(false)
-        }
-    }
-
-    return (
-        <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-8">
-            <Card className="w-full max-w-md overflow-hidden rounded-2xl border-slate-200">
-                <CardHeader className="bg-blue-700 py-7 text-center text-xl font-semibold text-white">
-                    パスワード再設定
-                </CardHeader>
-                <form action={handleSubmit}>
-                    <CardContent className="space-y-5 px-6 py-7">
-                        <p className="text-sm text-slate-600">本人確認後、管理者から受け取ったリセットコードを入力してください。新しいパスワードはサーバーが安全な乱数で自動生成します。</p>
-                        <div className="space-y-2">
-                            <Label htmlFor="code">リセットコード</Label>
-                            <Input id="code" name="code" type="text" required disabled={submitting} autoComplete="one-time-code" />
-                        </div>
-                        <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-700">パスワードは安全のため、ご自身では設定できません。<br />登録完了後に一度だけ表示されるため、必ず保存してください。</p>
-                        {generatedPassword && (
-                            <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-950">
-                                <p className="font-semibold">新しいパスワード</p>
-                                <div className="mt-2 flex items-center gap-2">
-                                    <code className="min-w-0 flex-1 break-all rounded-lg bg-white px-3 py-2 font-mono text-lg tracking-wider">{generatedPassword}</code>
-                                    <Button type="button" variant="outline" onClick={async () => { await navigator.clipboard.writeText(generatedPassword); setPasswordCopied(true) }}>
-                                        {passwordCopied ? 'コピー済み' : 'コピー'}
-                                    </Button>
-                                </div>
-                            </div>
-                        )}
-                    </CardContent>
-                    <CardFooter className="px-6 pb-7">
-                        <Button type="submit" disabled={submitting || generatedPassword !== null} className="h-12 w-full bg-blue-700 text-white hover:bg-blue-800">
-                            {submitting ? '再設定中...' : generatedPassword ? '再設定済み' : 'パスワードを再設定する'}
-                        </Button>
-                    </CardFooter>
-                </form>
-            </Card>
-        </div>
-    )
-}
+import Link from 'next/link'
 
 export default function ResetPasswordPage() {
     return (
-        <Suspense fallback={<div className="flex min-h-screen items-center justify-center">読み込み中...</div>}>
-            <ResetPasswordForm />
-        </Suspense>
+        <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-8">
+            <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+                <h1 className="text-xl font-semibold text-slate-900">パスワード再設定方法が変更されました</h1>
+                <p className="mt-4 text-sm leading-6 text-slate-600">
+                    リセットコードは使用しません。職員番号と登録メールアドレスを入力すると、新しいパスワードが一度だけ表示されます。
+                </p>
+                <Link href="/forgot-password" className="mt-6 block rounded-xl bg-blue-700 py-3 font-semibold text-white hover:bg-blue-800">
+                    パスワード再発行画面へ
+                </Link>
+            </div>
+        </div>
     )
 }

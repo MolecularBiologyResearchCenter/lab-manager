@@ -12,12 +12,19 @@ import Image from 'next/image'
 
 export default function ForgotPasswordPage() {
     const [isSubmitting, setIsSubmitting] = useState(false)
+    const [generatedPassword, setGeneratedPassword] = useState<string | null>(null)
+    const [passwordCopied, setPasswordCopied] = useState(false)
 
     const handleSubmit = async (formData: FormData) => {
         setIsSubmitting(true)
         try {
             const result = await requestPasswordReset(formData)
-            showSuccess(result.message)
+            if (!result.success) {
+                showError(result.error)
+                return
+            }
+            setGeneratedPassword(result.generatedPassword)
+            showSuccess('パスワードを再発行しました。表示されたパスワードを保存してください。')
         } catch (error) {
             showError((error as Error).message)
         } finally {
@@ -50,8 +57,7 @@ export default function ForgotPasswordPage() {
                 <form action={handleSubmit}>
                     <CardContent className="space-y-5 px-6 py-7">
                         <CardDescription className="text-center text-gray-600">
-                            職員番号を入力すると、パスワード再設定依頼を管理者へ送ります。<br />
-                            登録の有無にかかわらず同じメッセージを表示します。
+                            職員番号と登録メールアドレスを確認し、パスワードを再発行します。
                         </CardDescription>
                         <div className="space-y-2">
                             <Label htmlFor="employeeId">職員番号/学籍番号</Label>
@@ -64,21 +70,42 @@ export default function ForgotPasswordPage() {
                                 disabled={isSubmitting}
                             />
                         </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="email">登録メールアドレス</Label>
+                            <Input
+                                id="email"
+                                name="email"
+                                type="email"
+                                required
+                                placeholder="user@kitasato-u.ac.jp"
+                                className="h-11 rounded-xl border-slate-300 text-base"
+                                disabled={isSubmitting}
+                            />
+                        </div>
+                        <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-700">
+                            新しいパスワードはシステムが自動生成します。表示されたら必ず保存してください。
+                        </p>
+                        {generatedPassword && (
+                            <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-950">
+                                <p className="font-semibold">新しいパスワード</p>
+                                <div className="mt-2 flex items-center gap-2">
+                                    <code className="min-w-0 flex-1 break-all rounded-lg bg-white px-3 py-2 font-mono text-lg tracking-wider">{generatedPassword}</code>
+                                    <Button type="button" variant="outline" onClick={async () => { await navigator.clipboard.writeText(generatedPassword); setPasswordCopied(true) }}>
+                                        {passwordCopied ? 'コピー済み' : 'コピー'}
+                                    </Button>
+                                </div>
+                                <p className="mt-2 text-sm">この画面を離れると再表示できません。</p>
+                            </div>
+                        )}
                     </CardContent>
                     <CardFooter className="flex flex-col space-y-4 px-6 pb-7">
                         <Button
                             type="submit"
                             className="h-12 w-full rounded-xl bg-blue-700 text-base font-semibold text-white hover:bg-blue-800"
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || generatedPassword !== null}
                         >
-                            {isSubmitting ? '送信中...' : '再設定依頼を送る'}
+                            {isSubmitting ? '再発行中...' : generatedPassword ? '再発行済み' : 'パスワードを再発行する'}
                         </Button>
-                        <div className="text-center text-sm text-gray-600">
-                            管理者からリセットコードを受け取った方は{' '}
-                            <Link href="/reset-password" className="font-medium text-blue-600 hover:text-blue-700 hover:underline">
-                                パスワード再設定画面へ
-                            </Link>
-                        </div>
                         <div className="text-sm text-center text-gray-600">
                             <Link href="/login" className="text-blue-600 hover:text-blue-700 font-medium hover:underline">
                                 ログイン画面に戻る

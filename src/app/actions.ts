@@ -745,30 +745,43 @@ export async function register(formData: FormData): Promise<RegisterActionResult
     }
 }
 
-const passwordResetRequestMessage = 'パスワード再設定を受け付けました。管理者に本人確認を依頼してください。'
+const passwordResetIdentityErrorMessage = '職員番号またはメールアドレスが正しくありません。'
 const invalidPasswordResetCodeMessage = 'リセットコードが無効、または有効期限が切れています。'
 const PASSWORD_RESET_CODE_MAX_ATTEMPTS = 5
 
 export async function requestPasswordReset(formData: FormData) {
     const employeeId = String(formData.get('employeeId') || '').trim()
-    if (!employeeId) return { message: passwordResetRequestMessage }
+    const email = normalizeEmail(String(formData.get('email') || ''))
+    if (!employeeId || !email) return { success: false as const, error: passwordResetIdentityErrorMessage }
 
     try {
-        const throttle = await registerPasswordResetRequest(await getAuthThrottleKeys(employeeId, 'PASSWORD_RESET'))
-        if (throttle.allowed) {
-            const user = await prisma.user.findFirst({ where: { employeeId }, select: { id: true } })
-            if (user) {
-                await prisma.passwordResetRequest.create({ data: { userId: user.id } })
-                await recordAuditLog({ actor: authAuditActor, action: 'RESET_REQUESTED', targetType: 'User', targetId: user.id, summary: 'パスワード再設定依頼を受け付けました。' })
-            } else {
-                await recordAuditLog({ actor: authAuditActor, action: 'RESET_REQUESTED', targetType: 'Authentication', summary: 'パスワード再設定依頼を受け付けました。' })
-            }
+        const throttle = await registerPasswordResetRequest(await getAuthThrottleKeys(`${employeeId}:${email}`, 'PASSWORD_RESET'))
+        if (!throttle.allowed) return { success: false as const, error: '試行回数が上限に達しました。15分ほど待ってから、もう一度お試しください。' }
+
+        const user = await prisma.user.findFirst({ where: { employeeId, email }, select: { id: true } })
+        if (!user) {
+            await recordAuditLog({ actor: authAuditActor, action: 'RESET_FAILED', targetType: 'Authentication', summary: '本人確認に失敗しました。' })
+            return { success: false as const, error: passwordResetIdentityErrorMessage }
         }
+
+        const generatedPassword = generateTemporaryPassword()
+        const passwordHash = await hashPassword(generatedPassword)
+        await prisma.$transaction([
+            prisma.user.update({
+                where: { id: user.id },
+                data: { password: passwordHash, passwordResetTokenHash: null, passwordResetTokenExpiresAt: null },
+            }),
+            prisma.passwordResetRequest.updateMany({
+                where: { userId: user.id, usedAt: null, invalidatedAt: null },
+                data: { invalidatedAt: new Date() },
+            }),
+        ])
+        await recordAuditLog({ actor: authAuditActor, action: 'RESET_COMPLETED', targetType: 'User', targetId: user.id, summary: '本人確認後にパスワードを再発行しました。' })
+        return { success: true as const, generatedPassword }
     } catch (error) {
         console.error('パスワード再設定依頼の処理に失敗しました。', error)
+        return { success: false as const, error: 'パスワード再発行中にエラーが発生しました。時間をおいて、もう一度お試しください。' }
     }
-
-    return { message: passwordResetRequestMessage }
 }
 
 // 既存画面からの呼び出し名を維持する互換ラッパー。メールは送信しない。
