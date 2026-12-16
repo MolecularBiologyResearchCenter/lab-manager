@@ -939,9 +939,6 @@ export async function deleteUser(userId: string) {
     const targetUser = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, name: true, role: true, email: true, enrollmentStatus: true, laboratory: true, extension: true, department: true } })
     if (!targetUser) throw new Error('ユーザーが見つかりません。')
     if (targetUser.role === 'USER') {
-        if (process.env.VERCEL_ENV === 'production') {
-            throw new Error('本番の削除は、バックアップ確認付きの専用メンテナンス処理から実行してください。')
-        }
         await prisma.$transaction(async (tx) => {
             await tx.reservation.updateMany({ where: { userId }, data: { userNameSnapshot: targetUser.name, userLaboratorySnapshot: targetUser.laboratory, userExtensionSnapshot: targetUser.extension, userId: null } })
             await tx.usageLog.updateMany({ where: { userId }, data: { userNameSnapshot: targetUser.name, userId: null } })
@@ -952,7 +949,7 @@ export async function deleteUser(userId: string) {
             await tx.userResetArchive.updateMany({ where: { userId }, data: { userId: null } })
             await tx.passwordResetRequest.deleteMany({ where: { userId } })
             await tx.user.delete({ where: { id: userId } })
-            await tx.auditLog.create({ data: { actorId: currentUser.id, actorName: currentUser.name, actorRole: currentUser.role, action: 'USER_DETACH_DELETE', targetType: 'User', targetId: userId, targetLabel: targetUser.name, summary: 'Previewで一般利用者を物理削除し、履歴を切り離しました。Microsoft 365は変更していません。', metadata: { previewOnly: true, microsoft365Changed: false } } })
+            await tx.auditLog.create({ data: { actorId: currentUser.id, actorName: currentUser.name, actorRole: currentUser.role, action: 'USER_DETACH_DELETE', targetType: 'User', targetId: userId, targetLabel: targetUser.name, summary: '一般利用者を物理削除し、履歴を切り離しました。Microsoft 365は変更していません。', metadata: { previewOnly: process.env.VERCEL_ENV !== 'production', microsoft365Changed: false } } })
         }, { timeout: 30000 })
         revalidatePath('/admin/users')
         return
