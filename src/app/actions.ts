@@ -942,9 +942,6 @@ export async function deleteUser(userId: string) {
         if (process.env.VERCEL_ENV === 'production') {
             throw new Error('本番の削除は、バックアップ確認付きの専用メンテナンス処理から実行してください。')
         }
-        if (targetUser.enrollmentStatus !== 'SUSPENDED') {
-            throw new Error('Previewで削除できるのは、利用停止中の一般利用者だけです。')
-        }
         await prisma.$transaction(async (tx) => {
             await tx.reservation.updateMany({ where: { userId }, data: { userNameSnapshot: targetUser.name, userLaboratorySnapshot: targetUser.laboratory, userExtensionSnapshot: targetUser.extension, userId: null } })
             await tx.usageLog.updateMany({ where: { userId }, data: { userNameSnapshot: targetUser.name, userId: null } })
