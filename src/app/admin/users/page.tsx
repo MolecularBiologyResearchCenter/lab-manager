@@ -536,6 +536,8 @@ export default function UsersPage() {
                                 selectedRole === userToEdit.role &&
                                 employeeId === (userToEdit.employeeId || '') &&
                                 mailingList === userToEdit.mailingList &&
+                                selectedAffiliationType === userToEdit.affiliationType &&
+                                selectedEnrollmentStatus === userToEdit.enrollmentStatus &&
                                 guestApproved === userToEdit.guestApproved
                             )}
                             className="bg-blue-600 text-white hover:bg-blue-700"
