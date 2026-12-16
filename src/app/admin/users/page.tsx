@@ -376,14 +376,15 @@ export default function UsersPage() {
                                                 >
                                                     <Pencil className="h-4 w-4" />
                                                 </Button>
-                                                {user.role !== 'USER' && <Button
+                                                <Button
                                                     variant="ghost"
                                                     size="sm"
                                                     onClick={(e) => openDeleteDialog(e, user)}
                                                     className="text-red-600 hover:text-red-800 hover:bg-red-50"
+                                                    title={user.role === 'USER' ? '履歴を切り離して削除（Previewのみ）' : '削除'}
                                                 >
                                                     <Trash2 className="h-4 w-4" />
-                                                </Button>}
+                                                </Button>
                                             </div>
                                         </TableCell>
                                     </TableRow>

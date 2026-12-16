@@ -936,10 +936,29 @@ export async function deleteUser(userId: string) {
         throw new Error('自分自身を削除することはできません。')
     }
 
-    const targetUser = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, role: true, email: true } })
+    const targetUser = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, name: true, role: true, email: true, enrollmentStatus: true, laboratory: true, extension: true, department: true } })
     if (!targetUser) throw new Error('ユーザーが見つかりません。')
     if (targetUser.role === 'USER') {
-        throw new Error('一般利用者の削除は、履歴を切り離して保全する専用メンテナンス処理から実行してください。')
+        if (process.env.VERCEL_ENV === 'production') {
+            throw new Error('本番の削除は、バックアップ確認付きの専用メンテナンス処理から実行してください。')
+        }
+        if (targetUser.enrollmentStatus !== 'SUSPENDED') {
+            throw new Error('Previewで削除できるのは、利用停止中の一般利用者だけです。')
+        }
+        await prisma.$transaction(async (tx) => {
+            await tx.reservation.updateMany({ where: { userId }, data: { userNameSnapshot: targetUser.name, userLaboratorySnapshot: targetUser.laboratory, userExtensionSnapshot: targetUser.extension, userId: null } })
+            await tx.usageLog.updateMany({ where: { userId }, data: { userNameSnapshot: targetUser.name, userId: null } })
+            await tx.invoice.updateMany({ where: { userId }, data: { userNameSnapshot: targetUser.name, userDepartmentSnapshot: targetUser.department, userLaboratorySnapshot: targetUser.laboratory, userId: null } })
+            await tx.invoice.updateMany({ where: { sealedBy: userId }, data: { sealedBy: null } })
+            await tx.userAffiliationChange.updateMany({ where: { userId }, data: { userId: null } })
+            await tx.adminNotification.updateMany({ where: { targetUserId: userId }, data: { targetUserId: null } })
+            await tx.userResetArchive.updateMany({ where: { userId }, data: { userId: null } })
+            await tx.passwordResetRequest.deleteMany({ where: { userId } })
+            await tx.user.delete({ where: { id: userId } })
+            await tx.auditLog.create({ data: { actorId: currentUser.id, actorName: currentUser.name, actorRole: currentUser.role, action: 'USER_DETACH_DELETE', targetType: 'User', targetId: userId, targetLabel: targetUser.name, summary: 'Previewで一般利用者を物理削除し、履歴を切り離しました。Microsoft 365は変更していません。', metadata: { previewOnly: true, microsoft365Changed: false } } })
+        }, { timeout: 30000 })
+        revalidatePath('/admin/users')
+        return
     }
 
     await recordAuditLog({
