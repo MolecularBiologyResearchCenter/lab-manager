@@ -376,14 +376,14 @@ export default function UsersPage() {
                                                 >
                                                     <Pencil className="h-4 w-4" />
                                                 </Button>
-                                                <Button
+                                                {user.role !== 'USER' && <Button
                                                     variant="ghost"
                                                     size="sm"
                                                     onClick={(e) => openDeleteDialog(e, user)}
                                                     className="text-red-600 hover:text-red-800 hover:bg-red-50"
                                                 >
                                                     <Trash2 className="h-4 w-4" />
-                                                </Button>
+                                                </Button>}
                                             </div>
                                         </TableCell>
                                     </TableRow>
