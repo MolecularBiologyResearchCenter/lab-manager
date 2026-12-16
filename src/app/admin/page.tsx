@@ -75,10 +75,7 @@ export default async function AdminPage(props: { searchParams: Promise<{ month?:
                     lt: endDate,
                 },
             },
-            include: {
-                user: { select: { id: true, name: true } },
-                reagent: true,
-            },
+            select: { id: true, date: true, quantity: true, totalCost: true, userNameSnapshot: true, user: { select: { id: true, name: true } }, reagent: true },
             orderBy: {
                 date: 'desc',
             },
@@ -93,15 +90,14 @@ export default async function AdminPage(props: { searchParams: Promise<{ month?:
                     lt: endDate,
                 },
             },
-            include: {
-                user: { select: { id: true, name: true } },
-                equipment: true,
-            },
+            select: { id: true, startTime: true, endTime: true, status: true, userNameSnapshot: true, user: { select: { id: true, name: true } }, equipment: true },
             orderBy: {
                 startTime: 'desc',
             },
         })
-        const [usageLogs, reservations] = await trace.measure('prismaQuery', () => Promise.all([usageQuery, reservationsQuery]))
+        const [usageLogRows, reservationRows] = await trace.measure('prismaQuery', () => Promise.all([usageQuery, reservationsQuery]))
+        const usageLogs = usageLogRows.map((log) => ({ ...log, user: log.user ?? { id: '', name: log.userNameSnapshot ?? '削除済み利用者' } }))
+        const reservations = reservationRows.map((reservation) => ({ ...reservation, user: reservation.user ?? { id: '', name: reservation.userNameSnapshot ?? '削除済み利用者' } }))
 
         const tokyoDateParts = new Intl.DateTimeFormat('en-US', {
             timeZone: 'Asia/Tokyo',
@@ -125,13 +121,10 @@ export default async function AdminPage(props: { searchParams: Promise<{ month?:
                     lt: dashboardReservationsEnd,
                 },
             },
-            include: {
-                user: { select: { name: true } },
-                equipment: { select: { name: true } },
-            },
+            select: { id: true, startTime: true, endTime: true, userNameSnapshot: true, user: { select: { name: true } }, equipment: { select: { name: true } } },
             orderBy: { startTime: 'asc' },
             take: 5,
-        }))
+        })).then((rows) => rows.map((row) => ({ ...row, user: row.user ?? { name: row.userNameSnapshot ?? '削除済み利用者' } })))
 
         // Calculate billing per user
         const billingByUser: Record<string, number> = {}

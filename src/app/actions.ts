@@ -590,13 +590,21 @@ export async function register(formData: FormData): Promise<RegisterActionResult
             id: true,
             role: true,
             enrollmentStatus: true,
-            resetArchive: { select: { id: true, mailingList: true } },
+            resetArchive: { select: { id: true, mailingList: true, microsoftDirectoryUserId: true, microsoftGroupSyncStatus: true, microsoftGroupSyncAt: true } },
         },
     }))
 
+    const existingArchive = existingUser?.resetArchive ?? await prisma.userResetArchive.findFirst({
+        where: { email },
+        orderBy: { resetAt: 'desc' },
+        select: { id: true, mailingList: true, microsoftDirectoryUserId: true, microsoftGroupSyncStatus: true, microsoftGroupSyncAt: true },
+    })
+
     const isResetUserReRegistration = existingUser?.role === 'USER'
         && existingUser.enrollmentStatus !== 'ACTIVE'
-        && existingUser.resetArchive !== null
+        && existingArchive !== null
+    const isDetachedUserReRegistration = !existingUser && existingArchive !== null
+    const isReRegistration = isResetUserReRegistration || isDetachedUserReRegistration
 
     if (existingUser && !isResetUserReRegistration) {
         return { success: false, error: 'このメールアドレスはLab Managerに利用者登録済みです。ログイン画面からお試しください。' }
@@ -627,9 +635,9 @@ export async function register(formData: FormData): Promise<RegisterActionResult
 
     // A reset user keeps the Lab Manager-side Microsoft 365 linkage. Reuse it
     // without asking Graph to remove or overwrite group membership.
-    const effectiveMailingList = isResetUserReRegistration ? existingUser.resetArchive!.mailingList : mailingList
-    let mailingListAlreadyRegistered = isResetUserReRegistration && effectiveMailingList
-    if (effectiveMailingList && !isResetUserReRegistration) {
+    const effectiveMailingList = isReRegistration ? existingArchive!.mailingList : mailingList
+    let mailingListAlreadyRegistered = isReRegistration && effectiveMailingList
+    if (effectiveMailingList && !isReRegistration) {
         try {
             mailingListAlreadyRegistered = await trace.measure('externalApi', () => getMicrosoftGroupMembershipStatus(email)) === 'member'
         } catch {
@@ -685,6 +693,11 @@ export async function register(formData: FormData): Promise<RegisterActionResult
                 department,
                 laboratory,
                 extension,
+                    ...(isDetachedUserReRegistration ? {
+                        microsoftDirectoryUserId: existingArchive!.microsoftDirectoryUserId,
+                        microsoftGroupSyncStatus: existingArchive!.microsoftGroupSyncStatus,
+                        microsoftGroupSyncAt: existingArchive!.microsoftGroupSyncAt,
+                    } : {}),
             },
             select: { id: true },
         }))
@@ -695,20 +708,20 @@ export async function register(formData: FormData): Promise<RegisterActionResult
         throw error
     }
 
-    if (isResetUserReRegistration) {
+    if (isReRegistration) {
         await prisma.userResetArchive.update({
-            where: { userId: user.id },
-            data: { restoredAt: new Date(), restoredById: null },
+            where: { id: existingArchive!.id },
+            data: { userId: user.id, restoredAt: new Date(), restoredById: null },
         })
     }
 
     await recordAuditLog({
         actor: authAuditActor,
-        action: isResetUserReRegistration ? 'USER_REREGISTER' : (registrationType === 'GUEST' ? 'GUEST_REGISTER' : 'USER_REGISTER'),
+        action: isReRegistration ? 'USER_REREGISTER' : (registrationType === 'GUEST' ? 'GUEST_REGISTER' : 'USER_REGISTER'),
         targetType: 'User',
         targetId: user.id,
         summary: '新規利用者を登録しました。',
-        metadata: { registrationType, affiliationType, mailingList: effectiveMailingList, ...(isResetUserReRegistration ? { reusedResetMailingList: true } : {}), ...(allowPreviewTestRegistration ? { previewDirectoryVerificationSkipped: true } : {}), ...(registrationType === 'GUEST' ? { guestApproved: false } : {}) },
+        metadata: { registrationType, affiliationType, mailingList: effectiveMailingList, ...(isReRegistration ? { reusedResetMailingList: true } : {}), ...(allowPreviewTestRegistration ? { previewDirectoryVerificationSkipped: true } : {}), ...(registrationType === 'GUEST' ? { guestApproved: false } : {}) },
     })
 
     // 通知の作成失敗で、利用者登録そのものをロールバックしない。
@@ -925,6 +938,9 @@ export async function deleteUser(userId: string) {
 
     const targetUser = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, role: true, email: true } })
     if (!targetUser) throw new Error('ユーザーが見つかりません。')
+    if (targetUser.role === 'USER') {
+        throw new Error('一般利用者の削除は、履歴を切り離して保全する専用メンテナンス処理から実行してください。')
+    }
 
     await recordAuditLog({
         actor: currentUser,
@@ -1135,6 +1151,9 @@ export async function sealInvoice(invoiceId: string, requestId?: string, reissue
             budgetDepartment: true,
             budgetCategory: true,
             budgetCode: true,
+            userNameSnapshot: true,
+            userDepartmentSnapshot: true,
+            userLaboratorySnapshot: true,
             user: { select: { name: true, department: true, laboratory: true } },
             items: {
                 select: { date: true, itemName: true, unitPrice: true, quantity: true, amount: true },
@@ -1174,7 +1193,7 @@ export async function sealInvoice(invoiceId: string, requestId?: string, reissue
             budgetDepartment: invoice.budgetDepartment,
             budgetCategory: invoice.budgetCategory,
             budgetCode: invoice.budgetCode,
-            user: invoice.user,
+            user: invoice.user ?? { name: invoice.userNameSnapshot ?? '削除済み利用者', department: invoice.userDepartmentSnapshot, laboratory: invoice.userLaboratorySnapshot },
             items: invoice.items,
             sealedAt,
             sealer: { name: currentUser.name, sealImage: director.sealImage },

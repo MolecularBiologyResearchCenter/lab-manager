@@ -37,7 +37,7 @@ async function fixInvalidReservations() {
             console.log(`\nInvalid reservation found:`)
             console.log(`  ID: ${reservation.id}`)
             console.log(`  Equipment: ${reservation.equipment.name}`)
-            console.log(`  User: ${reservation.user.name}`)
+            console.log(`  User: ${reservation.user?.name ?? reservation.userNameSnapshot ?? '削除済み利用者'}`)
             console.log(`  Start: ${reservation.startTime}`)
             console.log(`  End: ${reservation.endTime}`)
         }

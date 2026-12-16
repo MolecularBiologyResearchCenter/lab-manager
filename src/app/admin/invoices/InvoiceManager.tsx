@@ -9,7 +9,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { useFormStatus } from 'react-dom'
 import { createZip } from '@/lib/zip'
 
-type Invoice = { id: string; userId: string; fiscalYear: number; quarter: number; totalAmount: number; status: string; sealedAt: Date | string | null; sealedBy: string | null; invoiceNumber: string; user: { name: string; department: string | null; laboratory: string | null } }
+type Invoice = { id: string; userId: string | null; fiscalYear: number; quarter: number; totalAmount: number; status: string; sealedAt: Date | string | null; sealedBy: string | null; invoiceNumber: string; user: { name: string; department: string | null; laboratory: string | null } }
 type Period = { key: string; year: number; quarter: number }
 type UsageLog = { id: string; date: Date; quantity: number; totalCost: number; user: { id: string; name: string; role: string }; reagent: { name: string } }
 type Reservation = { id: string; startTime: Date; endTime: Date; status: string; user: { name: string }; equipment: { name: string } }

@@ -49,6 +49,9 @@ export async function GET(
                 budgetDepartment: true,
                 budgetCategory: true,
                 budgetCode: true,
+                userNameSnapshot: true,
+                userDepartmentSnapshot: true,
+                userLaboratorySnapshot: true,
                 user: {
                     select: { name: true, department: true, laboratory: true },
                 },
@@ -90,6 +93,7 @@ export async function GET(
 
         return apiSuccessResponse({
             ...invoice,
+            user: invoice.user ?? { name: invoice.userNameSnapshot ?? '削除済み利用者', department: invoice.userDepartmentSnapshot, laboratory: invoice.userLaboratorySnapshot },
             sealer: safeSealer,
             viewerRole: user.role,
             sealMode: await getInvoiceSealMode(),

@@ -210,8 +210,8 @@ async function executeReset() {
 
 async function restoreDryRun() {
     const { manifest, manifestPath } = await readManifest()
-    const archives = await prisma.userResetArchive.findMany({ where: { resetBatchId: manifest.batchId, restoredAt: null }, select: { userId: true, email: true, mailingList: true, user: { select: { role: true, enrollmentStatus: true } } } })
-    if (archives.some((archive) => archive.user.role !== 'USER')) throw new Error('復元対象にUSER以外のロールが含まれています。停止します。')
+    const archives = await prisma.userResetArchive.findMany({ where: { resetBatchId: manifest.batchId, restoredAt: null, userId: { not: null } }, select: { userId: true, email: true, mailingList: true, user: { select: { role: true, enrollmentStatus: true } } } })
+    if (archives.some((archive) => !archive.user || archive.user.role !== 'USER')) throw new Error('復元対象にUSER以外のロールが含まれています。停止します。')
     const confirmationCode = makeCode()
     await writeFile(manifestPath, JSON.stringify({ ...manifest, restoreConfirmationCodeHash: sha256(confirmationCode) }, null, 2), { mode: 0o600 })
     console.log(JSON.stringify({ mode: 'RESTORE_DRY_RUN', 対象: archives.length, Microsoft365メーリングリスト: '変更しない', 変更: 'ACTIVEへ戻し、新しい一時パスワードを発行', 予約請求書監査ログ: '削除しない', バックアップ: '完了' }, null, 2))
@@ -227,11 +227,11 @@ async function restoreExecute() {
     if (!actorId) throw new Error('--actor-idにADMINのUser IDを指定してください。')
     const actor = await prisma.user.findUnique({ where: { id: actorId }, select: { id: true, name: true, role: true } })
     if (!actor || actor.role !== 'ADMIN') throw new Error('復元操作にはADMINのUser IDが必要です。')
-    const archives = await prisma.userResetArchive.findMany({ where: { resetBatchId: manifest.batchId, restoredAt: null }, select: { userId: true, email: true, mailingList: true, user: { select: { role: true } } } })
+    const archives = await prisma.userResetArchive.findMany({ where: { resetBatchId: manifest.batchId, restoredAt: null, userId: { not: null } }, select: { userId: true, email: true, mailingList: true, user: { select: { role: true } } } })
     const issued: Array<{ email: string; password: string }> = []
     await prisma.$transaction(async (tx) => {
         for (const archive of archives) {
-            if (archive.user.role !== 'USER') throw new Error('復元対象のロールがUSERではありません。')
+            if (!archive.user || archive.user.role !== 'USER' || !archive.userId) throw new Error('復元対象のロールがUSERではありません。')
             const password = generateTemporaryPassword()
             await tx.user.update({ where: { id: archive.userId }, data: { enrollmentStatus: 'ACTIVE', password: await hashPassword(password), passwordResetTokenHash: null, passwordResetTokenExpiresAt: null } })
             await tx.userResetArchive.update({ where: { userId: archive.userId }, data: { restoredAt: new Date(), restoredById: actor.id } })

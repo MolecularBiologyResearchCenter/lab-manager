@@ -61,6 +61,9 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
                 budgetDepartment: true,
                 budgetCategory: true,
                 budgetCode: true,
+                userNameSnapshot: true,
+                userDepartmentSnapshot: true,
+                userLaboratorySnapshot: true,
                 user: { select: { name: true, department: true, laboratory: true } },
                 items: {
                     select: { date: true, itemName: true, unitPrice: true, quantity: true, amount: true },
@@ -77,6 +80,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
             return failure(403, API_ERROR_CODES.FORBIDDEN, 'この請求書をダウンロードする権限がありません。', '自分の請求書を選ぶか、管理者へ確認してください。')
         }
         if (invoice.status === 'rejected') return failure(409, API_ERROR_CODES.CONFLICT, 'この請求書は現在ダウンロードできません。', '請求書の状態を確認して、もう一度お試しください。')
+        const invoiceUser = invoice.user ?? { name: invoice.userNameSnapshot ?? '削除済み利用者', department: invoice.userDepartmentSnapshot, laboratory: invoice.userLaboratorySnapshot }
         const sealMode = await getInvoiceSealMode()
         const isSealed = Boolean(invoice.sealedAt && invoice.sealedBy && invoice.sealer && invoice.sealer.role === 'CENTER_DIRECTOR')
         const canDownloadUnsealedAsAdmin = user.role === 'ADMIN' && sealMode === 'PAUSED' && invoice.status === 'issued'
@@ -94,7 +98,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
             budgetDepartment: invoice.budgetDepartment,
             budgetCategory: invoice.budgetCategory,
             budgetCode: invoice.budgetCode,
-            user: invoice.user,
+            user: invoiceUser,
             items: invoice.items,
             ...(isSealed ? { sealedAt: invoice.sealedAt!, sealer: invoice.sealer! } : {}),
         }
@@ -172,7 +176,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
         return new NextResponse(buffer as any, {
             headers: {
                 'Content-Type': 'application/pdf',
-                'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`請求書_${invoice.fiscalYear}年_${invoice.quarter}期_${safeFilenamePart(invoice.user.name)}.pdf`)}`,
+                'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`請求書_${invoice.fiscalYear}年_${invoice.quarter}期_${safeFilenamePart(invoiceUser.name)}.pdf`)}`,
                 ...apiHeaders(requestId),
             },
         })

@@ -31,15 +31,15 @@ export default async function ReservationsPage(props: { searchParams: Promise<{ 
 
         const events = reservations.map(res => ({
             id: res.id,
-            title: `${res.equipment.name} (${res.user.name})`,
+            title: `${res.equipment.name} (${res.user?.name ?? res.userNameSnapshot ?? '削除済み利用者'})`,
             start: res.startTime,
             end: res.endTime,
             resourceId: res.equipmentId,
             userId: res.userId,
-            userName: res.user.name, // Pass user name for display
-            userLaboratory: res.user.laboratory || undefined,
+            userName: res.user?.name ?? res.userNameSnapshot ?? '削除済み利用者', // Pass user name for display
+            userLaboratory: res.user?.laboratory || res.userLaboratorySnapshot || undefined,
             phoneNumber: res.phoneNumber || undefined,
-            userExtension: res.user.extension || undefined,
+            userExtension: res.user?.extension || res.userExtensionSnapshot || undefined,
         }))
 
         // Get view preference from URL params, default to 'calendar'

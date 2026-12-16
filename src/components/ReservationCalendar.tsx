@@ -61,7 +61,7 @@ interface Reservation {
     resourceId: string
     phoneNumber?: string
     userExtension?: string
-    userId: string
+    userId: string | null
     userName?: string
     userLaboratory?: string
     calendarStart?: Date
@@ -238,13 +238,17 @@ export default function ReservationCalendar({ reservations, equipmentList, curre
             if (editingReservation) {
                 // Administrators may manage every reservation; other users may
                 // edit only reservations they own.
-                const canManageReservation = currentUser.role === 'ADMIN' || currentUser.id === editingReservation.userId
+                const canManageReservation = currentUser.role === 'ADMIN' && editingReservation.userId !== null || currentUser.id === editingReservation.userId
 
                 if (!canManageReservation) {
                     showReservationError('予約の編集・削除は本人のみ可能です。')
                     return
                 }
 
+                if (!editingReservation.userId) {
+                    showReservationError('削除済み利用者の履歴は編集できません。')
+                    return
+                }
                 const result = await updateReservation(editingReservation.id, selectedEquipment, editingReservation.userId, startTime, endTime, phoneNumber, crypto.randomUUID())
                 if (!result.success) {
                     showReservationError('操作に失敗しました: ' + result.error)

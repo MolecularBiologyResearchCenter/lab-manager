@@ -16,7 +16,7 @@ export default function UsageLogEditForm({
         id: string
         quantity: number
         totalCost: number
-        user: { name: string }
+        user: { name: string } | null
         reagent: { name: string; unitPrice: number }
         date: Date
     }
@@ -60,7 +60,7 @@ export default function UsageLogEditForm({
 
                         <div>
                             <Label>利用者</Label>
-                            <p className="text-sm text-gray-600">{log.user.name}</p>
+                            <p className="text-sm text-gray-600">{log.user?.name ?? '削除済み利用者'}</p>
                         </div>
 
                         <div>

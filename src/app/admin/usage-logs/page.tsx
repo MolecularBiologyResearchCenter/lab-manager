@@ -68,21 +68,19 @@ export default async function AdminUsageLogsPage(props: { searchParams: Promise<
     }
 
     // Get filtered usage logs
-    const usageLogs = await prisma.usageLog.findMany({
+    const usageLogRows = await prisma.usageLog.findMany({
         where: {
             date: {
                 gte: startDate,
                 lt: endDate,
             },
         },
-        include: {
-            user: { select: { id: true, name: true, department: true, laboratory: true } },
-            reagent: true,
-        },
+        select: { id: true, date: true, quantity: true, totalCost: true, userNameSnapshot: true, user: { select: { id: true, name: true, department: true, laboratory: true } }, reagent: true },
         orderBy: {
             date: 'desc',
         },
     })
+    const usageLogs = usageLogRows.map((log) => ({ ...log, user: log.user ?? { id: '', name: log.userNameSnapshot ?? '削除済み利用者', department: null, laboratory: null } }))
 
     return (
         <div className="content-wrapper py-8">
