@@ -21,6 +21,7 @@ export const currentUserSelect = {
     guestValidUntil: true,
     enrollmentStatus: true,
     mailingList: true,
+    createdAt: true,
     role: true,
 } as const
 

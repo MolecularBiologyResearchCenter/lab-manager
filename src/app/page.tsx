@@ -27,6 +27,7 @@ export default function HomePage() {
     const { t, language } = useUserLanguage()
     const [user, setUser] = useState<any>(null)
     const [totalCost, setTotalCost] = useState(0)
+    const [annualRegistrationFee, setAnnualRegistrationFee] = useState(0)
     const [todayReservations, setTodayReservations] = useState<any[]>([])
     const [futureReservations, setFutureReservations] = useState<any[]>([])
     const [showFutureReservations, setShowFutureReservations] = useState(false)
@@ -56,13 +57,16 @@ export default function HomePage() {
                 const {
                     upcomingReservations,
                     usageLogs: fetchedUsageLogs,
+                    totalCost: fetchedTotalCost,
+                    annualRegistrationFee: fetchedAnnualRegistrationFee,
                     fiscalYear,
                     quarterLabel,
                 } = await getDashboardData()
                 setPeriodLabel(`${fiscalYear}年 ${quarterLabel}`)
 
                 setUsageLogs(fetchedUsageLogs)
-                setTotalCost(fetchedUsageLogs.reduce((sum: number, log: any) => sum + log.totalCost, 0))
+                setTotalCost(fetchedTotalCost)
+                setAnnualRegistrationFee(fetchedAnnualRegistrationFee)
 
                 const today = new Date()
                 today.setHours(0, 0, 0, 0)
@@ -232,10 +236,17 @@ export default function HomePage() {
 
                     {showDetails && (
                         <div className="mt-5 border-t border-slate-100 pt-3">
-                            {usageLogs.length === 0 ? (
+                            {usageLogs.length === 0 && annualRegistrationFee === 0 ? (
                                 <p className="py-3 text-center text-sm text-slate-500">{t('noUsageHistory')}</p>
                             ) : (
                                 <div className="max-h-[320px] overflow-y-auto divide-y divide-slate-100">
+                                    {annualRegistrationFee > 0 && (
+                                        <div className="grid grid-cols-[4.5rem_1fr_auto] gap-2 py-2 text-xs">
+                                            <span className="text-slate-500">—</span>
+                                            <span className="truncate text-slate-700">年間登録料</span>
+                                            <span className="font-medium text-slate-700">{annualRegistrationFee.toLocaleString()}円</span>
+                                        </div>
+                                    )}
                                     {usageLogs.map((log: any) => (
                                         <div key={log.id} className="grid grid-cols-[4.5rem_1fr_auto] gap-2 py-2 text-xs">
                                             <span className="text-slate-500">{formatDate(log.date)}</span>

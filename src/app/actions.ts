@@ -9,7 +9,7 @@ import { generateInvoicePdf } from '@/lib/invoice-pdf'
 import { sha256Pdf, validateGeneratedInvoicePdf } from '@/lib/invoice-pdf-security'
 import { formatTokyoDateTime } from '@/lib/date-format'
 import { reservationStatusFilter, validateReservationWindow } from '@/lib/reservation-rules'
-import { getCurrentQuarter, getQuarterDates, getTokyoDateParts } from '@/lib/invoice'
+import { getAnnualRegistrationFee, getCurrentQuarter, getQuarterDates, getTokyoDateParts } from '@/lib/invoice'
 import {
     checkAuthThrottle,
     getAuthThrottleKeys,
@@ -126,7 +126,11 @@ export async function getDashboardData() {
         },
     })
     const [usageLogs, upcomingReservations, activeReservationsCount] = await trace.measure('prismaQuery', () => Promise.all([usageQuery, reservationsQuery, activeCountQuery]))
-    const totalCost = usageLogs.reduce((sum: number, log: any) => sum + log.totalCost, 0)
+    const usageCost = usageLogs.reduce((sum: number, log: any) => sum + log.totalCost, 0)
+    // The server calculates the annual registration fee for the first billing
+    // period after registration; the client never supplies or alters this value.
+    const annualRegistrationFee = getAnnualRegistrationFee(currentUser.affiliationType, currentUser.createdAt, getTokyoDateParts(now).year, currentQuarter)
+    const totalCost = usageCost + annualRegistrationFee
 
     // Generate quarter label
     let quarterLabel = ''
@@ -144,6 +148,7 @@ export async function getDashboardData() {
 
     const result = {
         totalCost,
+        annualRegistrationFee,
         upcomingReservations,
         activeReservationsCount,
         currentQuarter,
