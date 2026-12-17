@@ -7,6 +7,18 @@ export type InvoiceQuarter = 1 | 2 | 3
 
 export type AnnualRegistrationChargePeriod = { academicYear: number; start: Date; end: Date }
 
+/** Annual registration billing opens on 2027-04-30 (Tokyo time). */
+export function getAnnualRegistrationBillingStart(year: number, quarter: number): Date | null {
+    return year === 2027 && quarter === 2 ? tokyoMidnight(2027, 4, 30) : null
+}
+
+export function assertAnnualRegistrationBillingOpen(year: number, quarter: number, now = new Date()): void {
+    const billingStart = getAnnualRegistrationBillingStart(year, quarter)
+    if (billingStart && now < billingStart) {
+        throw new Error('2027年度の年間登録料は2027年4月30日以降に請求できます。')
+    }
+}
+
 function getFirstAnnualRegistrationBillingPeriod(createdAt: Date): { year: number; quarter: InvoiceQuarter } {
     const { year, month } = getTokyoDateParts(createdAt)
     if (month <= 4) return { year, quarter: 2 }
@@ -127,6 +139,7 @@ export async function generateInvoiceForUser(
     year: number,
     quarter: number
 ): Promise<string> {
+    assertAnnualRegistrationBillingOpen(year, quarter)
     const { start, end } = getQuarterDates(year, quarter)
 
     const invoiceUser = await prisma.user.findUnique({

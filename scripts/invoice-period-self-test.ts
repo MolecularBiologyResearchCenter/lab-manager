@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { getAnnualRegistrationChargePeriods, getAnnualRegistrationFee, getCurrentQuarter, getQuarterDates, getPeriodKey } from '../src/lib/invoice'
+import { assertAnnualRegistrationBillingOpen, getAnnualRegistrationBillingStart, getAnnualRegistrationChargePeriods, getAnnualRegistrationFee, getCurrentQuarter, getQuarterDates, getPeriodKey } from '../src/lib/invoice'
 
 assert.equal(getCurrentQuarter(new Date('2026-04-30T14:59:59.999Z')), 1)
 assert.equal(getCurrentQuarter(new Date('2026-04-30T15:00:00.000Z')), 2)
@@ -21,5 +21,8 @@ assert.deepEqual(marchRegistrant.map((period) => period.academicYear), [2026, 20
 assert.equal(getAnnualRegistrationFee('GRADUATE_STUDENT', new Date('2027-02-15T00:00:00.000Z'), 2027, 2), 0)
 assert.equal(getAnnualRegistrationFee('UNDERGRADUATE_STUDENT', new Date('2026-06-15T00:00:00.000Z'), 2026, 3), 0)
 assert.throws(() => getAnnualRegistrationFee('UNKNOWN', new Date('2026-06-15T00:00:00.000Z'), 2026, 3), /未対応の所属区分/)
+assert.equal(getAnnualRegistrationBillingStart(2027, 2)?.toISOString(), '2027-04-29T15:00:00.000Z')
+assert.throws(() => assertAnnualRegistrationBillingOpen(2027, 2, new Date('2027-04-29T14:59:59.999Z')), /2027年4月30日以降/)
+assert.doesNotThrow(() => assertAnnualRegistrationBillingOpen(2027, 2, new Date('2027-04-29T15:00:00.000Z')))
 
 console.log('invoice period self-test passed')

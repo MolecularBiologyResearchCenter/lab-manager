@@ -1,7 +1,7 @@
 'use server'
 
 import { prisma } from '@/lib/prisma'
-import { ANNUAL_REGISTRATION_FEES, generateInvoiceForUser, getAnnualRegistrationFee, getCurrentQuarter, getQuarterDates, getTokyoDateParts } from '@/lib/invoice'
+import { ANNUAL_REGISTRATION_FEES, assertAnnualRegistrationBillingOpen, generateInvoiceForUser, getAnnualRegistrationFee, getCurrentQuarter, getQuarterDates, getTokyoDateParts } from '@/lib/invoice'
 import { revalidatePath } from 'next/cache'
 import { requireUser } from '@/lib/auth'
 import { recordAuditLog, runAuditedOperation } from '@/lib/audit'
@@ -41,6 +41,7 @@ export async function generateInvoicesForQuarter(year: number, quarter: number, 
     if (!Number.isInteger(year) || year < 2000 || year > 2100 || ![1, 2, 3].includes(quarter)) {
         throw new Error('請求期間が正しくありません。')
     }
+    assertAnnualRegistrationBillingOpen(year, quarter)
     const idempotencyKey = _formData?.get('idempotencyKey')?.toString()
     const claim = await claimIdempotencyKey(currentUser.id, 'invoice.generate', idempotencyKey)
     if (claim.state === 'duplicate') return
