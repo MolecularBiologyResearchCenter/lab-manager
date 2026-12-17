@@ -3,10 +3,8 @@
 import { getCurrentUser, updateProfile } from '@/app/actions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Building, KeyRound, Mail, Pencil, Phone, Save, UserRound, X } from 'lucide-react'
+import { Building, Mail, Pencil, Phone, Save, UserRound, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { showError, showSuccess } from '@/lib/error-notifier'
@@ -35,10 +33,6 @@ export default function MyPage() {
     const [laboratory, setLaboratory] = useState('')
     const [extension, setExtension] = useState('')
     const [mailingList, setMailingList] = useState(false)
-    const [passwordDialogOpen, setPasswordDialogOpen] = useState(false)
-    const [currentPassword, setCurrentPassword] = useState('')
-    const [newPassword, setNewPassword] = useState('')
-    const [confirmPassword, setConfirmPassword] = useState('')
 
     const loadUser = useCallback(async () => {
         try {
@@ -91,25 +85,6 @@ export default function MyPage() {
             router.refresh()
         } catch (error) {
             showError('更新に失敗しました: ' + (error as Error).message)
-        }
-    }
-
-    async function handleChangePassword() {
-        if (!user) return
-        if (newPassword !== confirmPassword) {
-            showError(t('confirmPassword') + 'が一致しません')
-            return
-        }
-        try {
-            await updateProfile(user.id, { currentPassword, newPassword })
-            showSuccess(t('password') + 'を変更しました')
-            setPasswordDialogOpen(false)
-            setCurrentPassword('')
-            setNewPassword('')
-            setConfirmPassword('')
-            await loadUser()
-        } catch (error) {
-            showError('変更に失敗しました: ' + (error as Error).message)
         }
     }
 
@@ -203,14 +178,6 @@ export default function MyPage() {
                         ) : <strong className="text-sm font-medium text-slate-800">{user.mailingList ? t('joined') : t('notJoined')}</strong>}
                     </div>
 
-                    <div className="grid gap-3 py-5 md:grid-cols-[9rem_1fr] md:items-center">
-                        <span className="app-label flex items-center gap-2"><KeyRound className="h-4 w-4 text-slate-400" />{t('password')}</span>
-                        <div className="flex items-center justify-between gap-3">
-                            <strong className="text-sm font-medium tracking-wider text-slate-800">••••••••</strong>
-                            <Button variant="outline" size="sm" onClick={() => setPasswordDialogOpen(true)} className="rounded-xl border-slate-300">{t('changePassword')}</Button>
-                        </div>
-                    </div>
-
                     {isEditing && (
                         <div className="flex justify-end gap-2 py-4">
                             <Button variant="outline" onClick={cancelEditing} className="rounded-xl border-slate-300"><X className="h-4 w-4" />{t('cancel')}</Button>
@@ -220,23 +187,6 @@ export default function MyPage() {
                 </section>
             </div>
 
-            <Dialog open={passwordDialogOpen} onOpenChange={setPasswordDialogOpen}>
-                <DialogContent className="max-w-sm rounded-2xl border border-slate-200 bg-white shadow-xl">
-                    <DialogHeader>
-                        <DialogTitle>{t('changePassword')}</DialogTitle>
-                        <DialogDescription>{t('passwordDescription')}</DialogDescription>
-                    </DialogHeader>
-                    <div className="space-y-4 py-3">
-                        <div className="space-y-2"><Label htmlFor="current-password">{t('currentPassword')}</Label><Input id="current-password" type="password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} className="h-11 rounded-xl" /></div>
-                        <div className="space-y-2"><Label htmlFor="new-password">{t('newPassword')}</Label><Input id="new-password" type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} className="h-11 rounded-xl" /><p className="text-xs text-slate-500">{t('passwordHint')}</p></div>
-                        <div className="space-y-2"><Label htmlFor="confirm-password">{t('confirmPassword')}</Label><Input id="confirm-password" type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} className="h-11 rounded-xl" /></div>
-                    </div>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setPasswordDialogOpen(false)} className="rounded-xl">{t('cancel')}</Button>
-                        <Button onClick={handleChangePassword} className="rounded-xl bg-blue-700 text-white hover:bg-blue-800">{t('changePassword')}</Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
         </div>
     )
 }

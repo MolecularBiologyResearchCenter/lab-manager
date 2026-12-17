@@ -1019,8 +1019,6 @@ export async function updateProfile(
         laboratory?: string
         extension?: string
         mailingList?: boolean
-        currentPassword?: string
-        newPassword?: string
     }
 ) {
     const currentUser = await requireUser()
@@ -1047,28 +1045,6 @@ export async function updateProfile(
     })
     if (!previousProfile) {
         throw new Error('ユーザーが見つかりません。')
-    }
-
-    // Handle password change
-    if (data.newPassword) {
-        if (!data.currentPassword) {
-            throw new Error('現在のパスワードを入力してください。')
-        }
-
-        const credentials = await prisma.user.findUnique({
-            where: { id: currentUser.id },
-            select: credentialUserSelect,
-        })
-        if (!credentials || !(await verifyPassword(data.currentPassword, credentials.password))) {
-            throw new Error('現在のパスワードが間違っています。')
-        }
-
-        // Password validation
-        if (!validatePassword(data.newPassword)) {
-            throw new Error('パスワードは英小文字と数字を含む8文字以上で入力してください。')
-        }
-
-        updateData.password = await hashPassword(data.newPassword)
     }
 
     await prisma.user.update({

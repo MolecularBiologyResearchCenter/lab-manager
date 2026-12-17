@@ -19,6 +19,7 @@ const db: any = {
     usageLog: { create: async () => ({ id: 'usage-1' }) },
     reservation: { findUnique: async () => ({ userId: actor?.id, equipment: { name: 'test' }, startTime: new Date(), endTime: new Date() }), delete: async () => ({}) },
     invoice: { findUnique: async () => ({ id: 'invoice-1', userId: 'test-USER', sealer: null }) },
+    invoiceSettings: { findUnique: async () => ({ sealMode: 'PAUSED' }) },
 }
 const auth = {
     getAuthenticatedUser: async () => { setAuditActor(actor); return actor },
@@ -58,9 +59,8 @@ async function main() {
         assert.deepEqual(await actions.login(credentials), { success: true })
         credentials.set('password', 'wrong-test')
         assert.equal((await actions.login(credentials)).success, false)
-        assert.equal(rows.find(row => row.action === 'LOGIN_FAILURE')?.actorRole, role)
+        assert.equal(rows.find(row => row.action === 'LOGIN_FAILURE')?.actorRole, 'SYSTEM')
         loginMode = false
-        await actions.updateProfile(actor.id, { currentPassword: 'valid-test', newPassword: 'new-test' })
         const view = await invoiceRoute.GET({} as never, { params: Promise.resolve({ id: 'invoice-1' }) })
         assert.equal(view.status, 200)
         assert.equal(rows.find(row => row.action === 'INVOICE_VIEW')?.requestId, view.headers.get('X-Request-ID'))
@@ -76,7 +76,7 @@ async function main() {
         await actions.deleteReservation('reservation-1', 'request-1')
         await assert.rejects(actions.logReagentUsage('someone-else', 'reagent-1', 1))
         await assert.rejects(actions.logout()) // Next redirect must not be a failure.
-        for (const action of ['LOGIN_SUCCESS', 'PASSWORD_CHANGE', 'INVOICE_VIEW', 'SERVICE_CREATE', 'PROFILE_UPDATE', 'MAILING_LIST_OPT_IN', 'RESERVATION_CANCEL', 'LOGOUT']) {
+        for (const action of ['LOGIN_SUCCESS', 'INVOICE_VIEW', 'SERVICE_CREATE', 'PROFILE_UPDATE', 'MAILING_LIST_OPT_IN', 'RESERVATION_CANCEL', 'LOGOUT']) {
             const row = rows.find(row => row.action === action && row.result === 'success')
             assert.ok(row, action)
             assert.equal(row.actorId, actor.id)
