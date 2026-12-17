@@ -8,6 +8,7 @@ import { generateInvoicesForQuarter, updateInvoiceSealMode } from './actions'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useFormStatus } from 'react-dom'
 import { createZip } from '@/lib/zip'
+import AnnualRegistrationFeeNotice from '@/components/AnnualRegistrationFeeNotice'
 
 type Invoice = { id: string; userId: string | null; fiscalYear: number; quarter: number; totalAmount: number; status: string; sealedAt: Date | string | null; sealedBy: string | null; invoiceNumber: string; user: { name: string; department: string | null; laboratory: string | null } }
 type Period = { key: string; year: number; quarter: number }
@@ -96,6 +97,7 @@ export default function InvoiceManager({ invoices, periods, selectedPeriod, usag
     }
 
     return <div className="content-wrapper py-8">
+        <AnnualRegistrationFeeNotice />
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div><h1>請求書管理</h1><p className="mt-2 text-sm text-slate-500">すべての利用者の請求書を管理できます</p></div>
             {canBulkDownload && <Button type="button" onClick={downloadAll} disabled={bulkDownloading || downloadableInvoices.length === 0} className="btn-primary"><Download className="mr-2 h-4 w-4" />{bulkDownloading ? '準備中...' : `発行済みPDFを一括ダウンロード（${downloadableInvoices.length}件）`}</Button>}

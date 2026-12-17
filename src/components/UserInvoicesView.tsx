@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { ChevronRight, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useUserLanguage } from '@/components/UserLanguageProvider'
+import AnnualRegistrationFeeNotice from '@/components/AnnualRegistrationFeeNotice'
 
 type Invoice = {
     id: string
@@ -51,6 +52,7 @@ export default function UserInvoicesView({ invoices, sealMode }: { invoices: Inv
                     <p className="app-page-description">{t('invoiceDescription')}</p>
                 </div>
             </div>
+            <div className="mb-4"><AnnualRegistrationFeeNotice /></div>
             {sealMode === 'PAUSED' && <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">現在電子印機能は一時停止中です。管理者から紙の請求書が届くのをお待ちください。</p>}
             {invoices.length === 0 ? (
                 <div className="app-surface py-14 text-center text-slate-500">

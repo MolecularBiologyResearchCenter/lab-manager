@@ -1,7 +1,7 @@
 'use server'
 
 import { prisma } from '@/lib/prisma'
-import { generateInvoiceForUser, getAnnualRegistrationFee, getCurrentQuarter, getQuarterDates, getTokyoDateParts } from '@/lib/invoice'
+import { ANNUAL_REGISTRATION_FEES, generateInvoiceForUser, getAnnualRegistrationFee, getCurrentQuarter, getQuarterDates, getTokyoDateParts } from '@/lib/invoice'
 import { revalidatePath } from 'next/cache'
 import { requireUser } from '@/lib/auth'
 import { recordAuditLog, runAuditedOperation } from '@/lib/audit'
@@ -46,6 +46,14 @@ export async function generateInvoicesForQuarter(year: number, quarter: number, 
     if (claim.state === 'duplicate') return
 
     try {
+    await recordAuditLog({
+        actor: currentUser,
+        action: 'ANNUAL_REGISTRATION_FEE_RULE_APPLIED',
+        targetType: 'AnnualRegistrationFeeRule',
+        targetId: `${year}-Q${quarter}`,
+        summary: '年間登録料ルールを請求書発行処理に適用しました。',
+        metadata: { ...ANNUAL_REGISTRATION_FEES, year, quarter, existingInvoicesUnchanged: true },
+    })
     const { start, end } = getQuarterDates(year, quarter)
     const [users, usageByUser, existingInvoices] = await Promise.all([
         prisma.user.findMany({

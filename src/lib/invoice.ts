@@ -1,12 +1,9 @@
 import { prisma } from '@/lib/prisma'
+import { ANNUAL_REGISTRATION_FEES, getAnnualRegistrationFeeLabel, getAnnualRegistrationUnitFee } from '@/lib/annual-registration-fee'
+
+export { ANNUAL_REGISTRATION_FEES } from '@/lib/annual-registration-fee'
 
 export type InvoiceQuarter = 1 | 2 | 3
-
-export const ANNUAL_REGISTRATION_FEES: Record<string, number> = {
-    FACULTY_STAFF: 5000,
-    GRADUATE_STUDENT: 1000,
-    UNDERGRADUATE_STUDENT: 0,
-}
 
 export type AnnualRegistrationChargePeriod = { academicYear: number; start: Date; end: Date }
 
@@ -37,7 +34,7 @@ export function getAnnualRegistrationChargePeriods(createdAt: Date, billingYear:
 }
 
 export function getAnnualRegistrationFee(affiliationType: string, createdAt: Date, billingYear: number, billingQuarter: number): number {
-    return getAnnualRegistrationChargePeriods(createdAt, billingYear, billingQuarter).length * (ANNUAL_REGISTRATION_FEES[affiliationType] ?? 0)
+    return getAnnualRegistrationChargePeriods(createdAt, billingYear, billingQuarter).length * getAnnualRegistrationUnitFee(affiliationType)
 }
 
 function tokyoMidnight(year: number, month: number, day = 1): Date {
@@ -158,7 +155,7 @@ export async function generateInvoiceForUser(
     })
 
     const annualRegistrationPeriods = getAnnualRegistrationChargePeriods(invoiceUser.createdAt, year, quarter)
-    const annualRegistrationUnitFee = ANNUAL_REGISTRATION_FEES[invoiceUser.affiliationType] ?? 0
+    const annualRegistrationUnitFee = getAnnualRegistrationUnitFee(invoiceUser.affiliationType)
     const annualRegistrationFee = annualRegistrationPeriods.length * annualRegistrationUnitFee
     if (usageLogs.length === 0 && annualRegistrationFee === 0) {
         throw new Error('この期間の利用履歴がありません')
@@ -200,7 +197,7 @@ export async function generateInvoiceForUser(
                     })),
                     ...annualRegistrationPeriods.filter(() => annualRegistrationUnitFee > 0).map((period) => ({
                         date: issueDate ?? new Date(),
-                        itemName: `年間登録料（${invoiceUser.affiliationType === 'FACULTY_STAFF' ? '教職員' : '大学院生'}・${period.academicYear}年度）`,
+                        itemName: `年間登録料（${getAnnualRegistrationFeeLabel(invoiceUser.affiliationType).split('：')[0]}・${period.academicYear}年度）`,
                         unitPrice: annualRegistrationUnitFee,
                         quantity: 1,
                         amount: annualRegistrationUnitFee,

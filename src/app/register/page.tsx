@@ -11,6 +11,7 @@ import { showError, showInfo } from '@/lib/error-notifier'
 import { useState } from 'react'
 import Image from 'next/image'
 import { isKitasatoEmail, KITASATO_EMAIL_ERROR, KITASATO_EMAIL_HINT, normalizeEmail } from '@/lib/university-email'
+import AnnualRegistrationFeeNotice from '@/components/AnnualRegistrationFeeNotice'
 
 type RegistrationType = 'UNIVERSITY' | 'GUEST'
 
@@ -87,6 +88,7 @@ export default function RegisterPage() {
                                 <Input id="firstNameKana" name="firstNameKana" required placeholder="たろう" className="h-11 rounded-xl border-slate-300 text-base" />
                             </div>
                         </div>
+                        {registrationType === 'UNIVERSITY' && <AnnualRegistrationFeeNotice compact />}
                         <div className="space-y-2">
                             <Label htmlFor="registrationType">登録区分</Label>
                             <Select name="registrationType" value={registrationType} onValueChange={(value) => setRegistrationType(value as RegistrationType)} required>

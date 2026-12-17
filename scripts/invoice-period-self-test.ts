@@ -18,7 +18,8 @@ assert.equal(getAnnualRegistrationFee('FACULTY_STAFF', new Date('2026-06-15T00:0
 
 const marchRegistrant = getAnnualRegistrationChargePeriods(new Date('2027-02-15T00:00:00.000Z'), 2027, 2)
 assert.deepEqual(marchRegistrant.map((period) => period.academicYear), [2026, 2027])
-assert.equal(getAnnualRegistrationFee('GRADUATE_STUDENT', new Date('2027-02-15T00:00:00.000Z'), 2027, 2), 2000)
+assert.equal(getAnnualRegistrationFee('GRADUATE_STUDENT', new Date('2027-02-15T00:00:00.000Z'), 2027, 2), 0)
 assert.equal(getAnnualRegistrationFee('UNDERGRADUATE_STUDENT', new Date('2026-06-15T00:00:00.000Z'), 2026, 3), 0)
+assert.throws(() => getAnnualRegistrationFee('UNKNOWN', new Date('2026-06-15T00:00:00.000Z'), 2026, 3), /未対応の所属区分/)
 
 console.log('invoice period self-test passed')

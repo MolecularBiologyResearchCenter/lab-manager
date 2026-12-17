@@ -56,10 +56,10 @@ async function testGraphMock() {
 function testBusinessRules() {
     assert.deepEqual(AFFILIATION_TYPES, ['FACULTY_STAFF', 'GRADUATE_STUDENT', 'UNDERGRADUATE_STUDENT'])
     assert.deepEqual(ENROLLMENT_STATUSES, ['ACTIVE', 'SUSPENDED', 'GRADUATED', 'RETIRED'])
-    assert.deepEqual(ANNUAL_REGISTRATION_FEES, { FACULTY_STAFF: 5000, GRADUATE_STUDENT: 1000, UNDERGRADUATE_STUDENT: 0 })
+    assert.deepEqual(ANNUAL_REGISTRATION_FEES, { FACULTY_STAFF: 5000, GRADUATE_STUDENT: 0, UNDERGRADUATE_STUDENT: 0 })
     assert.equal(getInvoiceIssueDate(2027, 2)?.toISOString(), '2027-04-30T15:00:00.000Z')
     assert.equal(getAnnualRegistrationFee('FACULTY_STAFF', tokyoMidnight('2026-06-15'), 2026, 3), 5000)
-    assert.equal(getAnnualRegistrationFee('GRADUATE_STUDENT', tokyoMidnight('2026-06-15'), 2026, 3), 1000)
+    assert.equal(getAnnualRegistrationFee('GRADUATE_STUDENT', tokyoMidnight('2026-06-15'), 2026, 3), 0)
     assert.equal(getAnnualRegistrationFee('UNDERGRADUATE_STUDENT', tokyoMidnight('2026-06-15'), 2026, 3), 0)
     assert.equal(getAnnualRegistrationChargePeriods(tokyoMidnight('2027-01-15'), 2027, 2).length, 2)
     assert.equal(authorizationStatus(null, 'ADMIN'), 401)
@@ -91,8 +91,8 @@ async function testResponseAndSourceContracts() {
     assert.match(schema, /model AuditLog/)
     const actions = await readFile('src/app/actions.ts', 'utf8')
     const packageJson = JSON.parse(await readFile('package.json', 'utf8')) as { scripts?: Record<string, string> }
-    assert.match(packageJson.scripts?.['vercel-build'] ?? '', /prisma db execute --file prisma\/ensure-idempotency-key-table\.sql/)
-    assert.match(actions, /if \(mailingList\)[\s\S]*syncUserMicrosoftGroupMembership\([\s\S]*enabled: true/)
+    assert.match(packageJson.scripts?.['vercel-build'] ?? '', /prisma generate && next build/)
+    assert.match(actions, /const effectiveMailingList = [\s\S]*getMicrosoftGroupMembershipStatus\(email\)/)
     assert.match(actions, /const mailingListChanged = data\.mailingList !== undefined && previousProfile\.mailingList !== data\.mailingList/)
     assert.match(actions, /if \(mailingListChanged\)[\s\S]*syncUserMicrosoftGroupMembership\([\s\S]*enabled: data\.mailingList === true/)
     assert.match(actions, /const shouldDisableMailingList = nextEnrollmentStatus !== 'ACTIVE'/)
