@@ -208,7 +208,7 @@ export default function MyPage() {
                 <section className="mt-8 rounded-2xl border border-red-200 bg-red-50 p-5">
                     <h2 className="text-base font-semibold text-red-900">退会</h2>
                     <p className="mt-2 text-sm leading-6 text-red-800">退会するとアカウントが削除され、ログインできなくなります。予約・請求などの履歴は個人情報を切り離して保持されます。</p>
-                    <Button type="button" variant="destructive" disabled={withdrawing} onClick={handleWithdraw} className="mt-4 rounded-xl">
+                    <Button type="button" variant="destructive" disabled={withdrawing} onClick={handleWithdraw} className="mt-4 min-h-11 min-w-36 rounded-xl border border-red-800 !bg-red-700 px-5 font-semibold !text-white shadow-sm hover:!bg-red-800 focus-visible:ring-red-700">
                         <Trash2 className="h-4 w-4" />
                         {withdrawing ? '退会処理中です' : '退会する'}
                     </Button>
