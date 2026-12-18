@@ -91,7 +91,7 @@ export default function MyPage() {
 
     async function handleWithdraw() {
         if (withdrawing) return
-        const confirmed = window.confirm('退会するとセンターに入室できなくなり、メーリングリストからも削除されます。アカウントが削除され、ログインできなくなります。予約・請求などの履歴は個人情報を切り離して保持されます。退会しますか？')
+        const confirmed = window.confirm('退会するとセンターに入室できなくなり、メーリングリストからも削除されます。')
         if (!confirmed) return
 
         setWithdrawing(true)
