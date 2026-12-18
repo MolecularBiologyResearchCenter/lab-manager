@@ -34,6 +34,7 @@ export default function MyPage() {
     const [extension, setExtension] = useState('')
     const [mailingList, setMailingList] = useState(false)
     const [withdrawing, setWithdrawing] = useState(false)
+    const [showWithdrawalConfirm, setShowWithdrawalConfirm] = useState(false)
 
     const loadUser = useCallback(async () => {
         try {
@@ -91,9 +92,7 @@ export default function MyPage() {
 
     async function handleWithdraw() {
         if (withdrawing) return
-        const confirmed = window.confirm('退会するとセンターに入室できなくなり、メーリングリストからも削除されます。')
-        if (!confirmed) return
-
+        setShowWithdrawalConfirm(false)
         setWithdrawing(true)
         try {
             await withdrawCurrentUser()
@@ -208,11 +207,28 @@ export default function MyPage() {
                 <section className="mt-8 rounded-2xl border border-red-200 bg-red-50 p-5">
                     <h2 className="text-base font-semibold text-red-900">退会</h2>
                     <p className="mt-2 text-sm leading-6 text-red-800">退会するとアカウントが削除され、ログインできなくなります。予約・請求などの履歴は個人情報を切り離して保持されます。</p>
-                    <Button type="button" variant="destructive" disabled={withdrawing} onClick={handleWithdraw} className="mt-4 min-h-11 min-w-36 rounded-xl border border-red-800 !bg-red-700 px-5 font-semibold !text-white shadow-sm hover:!bg-red-800 focus-visible:ring-red-700">
+                    <Button type="button" variant="destructive" disabled={withdrawing} onClick={() => setShowWithdrawalConfirm(true)} className="mt-4 min-h-11 min-w-36 rounded-xl border border-red-800 !bg-red-700 px-5 font-semibold !text-white shadow-sm hover:!bg-red-800 focus-visible:ring-red-700">
                         <Trash2 className="h-4 w-4" />
                         {withdrawing ? '退会処理中です' : '退会する'}
                     </Button>
                 </section>
+            )}
+
+            {showWithdrawalConfirm && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-4" role="presentation">
+                    <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="withdrawal-confirm-title">
+                        <h2 id="withdrawal-confirm-title" className="text-xl font-bold text-slate-900">退会の確認</h2>
+                        <p className="mt-4 text-base leading-7 text-slate-700">退会するとセンターに入室できなくなり、メーリングリストからも削除されます。</p>
+                        <div className="mt-6 flex justify-end gap-3">
+                            <Button type="button" variant="outline" onClick={() => setShowWithdrawalConfirm(false)} className="rounded-xl border-slate-300 px-5">
+                                キャンセル
+                            </Button>
+                            <Button type="button" variant="destructive" onClick={handleWithdraw} className="rounded-xl border border-red-800 !bg-red-700 px-5 font-semibold !text-white hover:!bg-red-800">
+                                退会する
+                            </Button>
+                        </div>
+                    </div>
+                </div>
             )}
 
         </div>
