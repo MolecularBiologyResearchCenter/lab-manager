@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import { ANNUAL_REGISTRATION_FEES, getAnnualRegistrationFeeLabel, getAnnualRegistrationUnitFee } from '@/lib/annual-registration-fee'
+import { getAnnualRegistrationFeeLabel, getAnnualRegistrationUnitFee } from '@/lib/annual-registration-fee'
 
 export { ANNUAL_REGISTRATION_FEES } from '@/lib/annual-registration-fee'
 

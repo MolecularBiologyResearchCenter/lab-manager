@@ -1,10 +1,10 @@
 'use client'
 
-import { getCurrentUser, updateProfile } from '@/app/actions'
+import { getCurrentUser, updateProfile, withdrawCurrentUser } from '@/app/actions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Building, Mail, Pencil, Phone, Save, UserRound, X } from 'lucide-react'
+import { Building, Mail, Pencil, Phone, Save, Trash2, UserRound, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { showError, showSuccess } from '@/lib/error-notifier'
@@ -33,6 +33,7 @@ export default function MyPage() {
     const [laboratory, setLaboratory] = useState('')
     const [extension, setExtension] = useState('')
     const [mailingList, setMailingList] = useState(false)
+    const [withdrawing, setWithdrawing] = useState(false)
 
     const loadUser = useCallback(async () => {
         try {
@@ -85,6 +86,22 @@ export default function MyPage() {
             router.refresh()
         } catch (error) {
             showError('更新に失敗しました: ' + (error as Error).message)
+        }
+    }
+
+    async function handleWithdraw() {
+        if (withdrawing) return
+        const confirmed = window.confirm('退会するとセンターに入室できなくなり、メーリングリストからも削除されます。アカウントが削除され、ログインできなくなります。予約・請求などの履歴は個人情報を切り離して保持されます。退会しますか？')
+        if (!confirmed) return
+
+        setWithdrawing(true)
+        try {
+            await withdrawCurrentUser()
+            showSuccess('退会を受け付けました。ご利用ありがとうございました。')
+            router.replace('/login')
+        } catch (error) {
+            showError('退会処理に失敗しました: ' + (error as Error).message)
+            setWithdrawing(false)
         }
     }
 
@@ -186,6 +203,17 @@ export default function MyPage() {
                     )}
                 </section>
             </div>
+
+            {user.role === 'USER' && (
+                <section className="mt-8 rounded-2xl border border-red-200 bg-red-50 p-5">
+                    <h2 className="text-base font-semibold text-red-900">退会</h2>
+                    <p className="mt-2 text-sm leading-6 text-red-800">退会するとアカウントが削除され、ログインできなくなります。予約・請求などの履歴は個人情報を切り離して保持されます。</p>
+                    <Button type="button" variant="destructive" disabled={withdrawing} onClick={handleWithdraw} className="mt-4 rounded-xl">
+                        <Trash2 className="h-4 w-4" />
+                        {withdrawing ? '退会処理中です' : '退会する'}
+                    </Button>
+                </section>
+            )}
 
         </div>
     )

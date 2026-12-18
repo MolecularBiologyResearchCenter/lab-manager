@@ -176,6 +176,14 @@ export default function AdminNotificationsCard() {
                                                     {notification.fiscalYear}年 第{notification.quarter}期の請求書が未発行です。
                                                 </p>
                                             </>
+                                        ) : notification.type === 'USER_WITHDRAWAL' ? (
+                                            <>
+                                                <p className="font-medium text-red-700">退会を受け付けました：{notification.name}</p>
+                                                <p className="mt-1 text-sm text-slate-600">
+                                                    職員番号・学籍番号：{notification.employeeId || '未登録'}
+                                                </p>
+                                                <p className="mt-1 text-sm text-slate-600">センター入室用カードキー情報を削除してください。</p>
+                                            </>
                                         ) : notification.type === 'MICROSOFT_GROUP_SYNC_FAILURE' ? (
                                             <>
                                                 <p className="font-medium text-red-700">
@@ -189,6 +197,9 @@ export default function AdminNotificationsCard() {
                                                     ) : (
                                                         <>
                                                             <span>削除済み利用者 {notification.name} さんの分子生物実験センターグループ同期が再試行待ちです。</span>
+                                                            <span className="mt-1 block text-sm text-slate-600">
+                                                                職員番号・学籍番号：{notification.employeeId || '未登録'}
+                                                            </span>
                                                             {notification.canRetryMicrosoftGroupSync ? (
                                                                 <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => void retryGroupSync(notification.id)}>
                                                                     グループから削除を再試行

@@ -157,6 +157,7 @@ export async function syncUserMicrosoftGroupMembership(input: {
     userId: string
     name: string
     email: string
+    employeeId?: string | null
     enabled: boolean
     actor?: { id?: string | null; name?: string | null; role?: string | null }
     preserveFailureNotification?: boolean
@@ -222,6 +223,7 @@ export async function syncUserMicrosoftGroupMembership(input: {
                 type: SYNC_FAILURE_NOTIFICATION,
                 targetUserId: input.preserveFailureNotification ? null : input.userId,
                 name: input.name,
+                employeeId: input.employeeId ?? null,
                 dedupeKey,
                 microsoftDirectoryUserId: result.directoryUserId ?? null,
                 microsoftGroupSyncErrorCode: result.errorCode,
@@ -231,6 +233,7 @@ export async function syncUserMicrosoftGroupMembership(input: {
                 resolvedAt: null,
                 targetUserId: input.preserveFailureNotification ? null : input.userId,
                 name: input.name,
+                employeeId: input.employeeId ?? null,
                 microsoftDirectoryUserId: result.directoryUserId ?? null,
                 microsoftGroupSyncErrorCode: result.errorCode,
                 microsoftGroupSyncEmail: input.preserveFailureNotification ? input.email.trim().toLowerCase() : null,

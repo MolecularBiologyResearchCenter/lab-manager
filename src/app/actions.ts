@@ -32,7 +32,6 @@ import {
     generateTemporaryPassword,
     hashPassword,
     hashPasswordResetToken,
-    validatePassword,
     verifyPassword,
 } from '@/lib/password'
 import { claimIdempotencyKey, completeIdempotencyKey, releaseIdempotencyKey } from '@/lib/idempotency'
@@ -1015,6 +1014,92 @@ export async function deleteUser(userId: string) {
     })
 
     revalidatePath('/admin/users')
+}
+
+export async function withdrawCurrentUser() {
+    const currentUser = await requireUser()
+    if (currentUser.role !== 'USER') {
+        throw new Error('一般利用者のみ退会できます。')
+    }
+
+    const targetUser = await prisma.user.findUnique({
+        where: { id: currentUser.id },
+        select: {
+            id: true,
+            name: true,
+            role: true,
+            email: true,
+            employeeId: true,
+            laboratory: true,
+            extension: true,
+            department: true,
+        },
+    })
+    if (!targetUser || targetUser.role !== 'USER') {
+        throw new Error('退会対象の一般利用者アカウントが見つかりません。')
+    }
+
+    try {
+        await syncUserMicrosoftGroupMembership({
+            userId: targetUser.id,
+            name: targetUser.name,
+            email: targetUser.email,
+            employeeId: targetUser.employeeId,
+            enabled: false,
+            actor: currentUser,
+            preserveFailureNotification: true,
+            context: 'USER_DELETE',
+        })
+    } catch {
+        await recordAuditLog({
+            actor: currentUser,
+            action: 'MICROSOFT_GROUP_SYNC_RETRY_PENDING',
+            targetType: 'User',
+            targetId: targetUser.id,
+            summary: '退会に伴うMicrosoft 365メーリングリストからの削除を再試行待ちにしました。',
+            result: 'pending',
+            errorCode: 'SYNC_RECORD_FAILED',
+        })
+    }
+
+    await prisma.$transaction(async (tx) => {
+        await tx.reservation.updateMany({ where: { userId: targetUser.id }, data: { userNameSnapshot: targetUser.name, userLaboratorySnapshot: targetUser.laboratory, userExtensionSnapshot: targetUser.extension, userId: null } })
+        await tx.usageLog.updateMany({ where: { userId: targetUser.id }, data: { userNameSnapshot: targetUser.name, userId: null } })
+        await tx.invoice.updateMany({ where: { userId: targetUser.id }, data: { userNameSnapshot: targetUser.name, userDepartmentSnapshot: targetUser.department, userLaboratorySnapshot: targetUser.laboratory, userId: null } })
+        await tx.invoice.updateMany({ where: { sealedBy: targetUser.id }, data: { sealedBy: null } })
+        await tx.userAffiliationChange.updateMany({ where: { userId: targetUser.id }, data: { userId: null } })
+        await tx.adminNotification.updateMany({ where: { targetUserId: targetUser.id }, data: { targetUserId: null } })
+        await tx.userResetArchive.updateMany({ where: { userId: targetUser.id }, data: { userId: null } })
+        await tx.passwordResetRequest.deleteMany({ where: { userId: targetUser.id } })
+        await tx.adminNotification.create({
+            data: {
+                type: 'USER_WITHDRAWAL',
+                targetUserId: null,
+                name: targetUser.name,
+                department: targetUser.department,
+                laboratory: targetUser.laboratory,
+                employeeId: targetUser.employeeId,
+            },
+        })
+        await tx.auditLog.create({
+            data: {
+                actorId: targetUser.id,
+                actorName: targetUser.name,
+                actorRole: targetUser.role,
+                action: 'USER_SELF_WITHDRAWAL',
+                targetType: 'User',
+                targetId: targetUser.id,
+                summary: '利用者本人が退会し、アカウントを削除しました。',
+                metadata: { microsoft365RemovalRequested: true },
+            },
+        })
+        await tx.user.delete({ where: { id: targetUser.id } })
+    }, { timeout: 30000 })
+
+    await clearSessionCookie()
+    revalidatePath('/')
+    revalidatePath('/mypage')
+    return { success: true }
 }
 
 export async function updateProfile(
