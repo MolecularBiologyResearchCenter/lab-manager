@@ -218,7 +218,7 @@ export default function MyPage() {
                 <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-4" role="presentation">
                     <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="withdrawal-confirm-title">
                         <h2 id="withdrawal-confirm-title" className="text-xl font-bold text-slate-900">退会の確認</h2>
-                        <p className="mt-4 text-base leading-7 text-slate-700">退会するとセンターに入室できなくなり、メーリングリストからも削除されます。</p>
+                        <p className="mt-4 text-base leading-7 text-slate-700">退会するとセンターに入室できなくなります。メーリングリストには残ります。</p>
                         <div className="mt-6 flex justify-end gap-3">
                             <Button type="button" variant="outline" onClick={() => setShowWithdrawalConfirm(false)} className="rounded-xl border-slate-300 px-5">
                                 キャンセル

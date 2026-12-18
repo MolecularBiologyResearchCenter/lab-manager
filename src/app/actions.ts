@@ -1028,7 +1028,6 @@ export async function withdrawCurrentUser() {
             id: true,
             name: true,
             role: true,
-            email: true,
             employeeId: true,
             laboratory: true,
             extension: true,
@@ -1037,29 +1036,6 @@ export async function withdrawCurrentUser() {
     })
     if (!targetUser || targetUser.role !== 'USER') {
         throw new Error('退会対象の一般利用者アカウントが見つかりません。')
-    }
-
-    try {
-        await syncUserMicrosoftGroupMembership({
-            userId: targetUser.id,
-            name: targetUser.name,
-            email: targetUser.email,
-            employeeId: targetUser.employeeId,
-            enabled: false,
-            actor: currentUser,
-            preserveFailureNotification: true,
-            context: 'USER_DELETE',
-        })
-    } catch {
-        await recordAuditLog({
-            actor: currentUser,
-            action: 'MICROSOFT_GROUP_SYNC_RETRY_PENDING',
-            targetType: 'User',
-            targetId: targetUser.id,
-            summary: '退会に伴うMicrosoft 365メーリングリストからの削除を再試行待ちにしました。',
-            result: 'pending',
-            errorCode: 'SYNC_RECORD_FAILED',
-        })
     }
 
     await prisma.$transaction(async (tx) => {
@@ -1090,7 +1066,7 @@ export async function withdrawCurrentUser() {
                 targetType: 'User',
                 targetId: targetUser.id,
                 summary: '利用者本人が退会し、アカウントを削除しました。',
-                metadata: { microsoft365RemovalRequested: true },
+                metadata: { microsoft365Changed: false, mailingListRetained: true },
             },
         })
         await tx.user.delete({ where: { id: targetUser.id } })
