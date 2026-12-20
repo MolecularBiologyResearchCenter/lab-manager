@@ -26,6 +26,7 @@ import { useRouter } from 'next/navigation'
 import { formatTokyoDateTimeLocal, fromTokyoWallClock, parseTokyoDateTimeLocal, toTokyoWallClock } from '@/lib/date-format'
 import { useUserLanguage } from '@/components/UserLanguageProvider'
 import ProcessingOverlay from '@/components/ProcessingOverlay'
+import { isBeforeLabOperationStart, LAB_OPERATION_NOTICE } from '@/lib/lab-operation-policy'
 
 const locales = {
     'ja': ja,
@@ -230,6 +231,14 @@ export default function ReservationCalendar({ reservations, equipmentList, curre
         // Validate that end time is after start time
         if (endTime <= startTime) {
             showReservationError('終了時刻は開始時刻より後に設定してください。')
+            return
+        }
+        if (isBeforeLabOperationStart(startTime) && !editingReservation) {
+            showReservationError(LAB_OPERATION_NOTICE)
+            return
+        }
+        if (isBeforeLabOperationStart(startTime) && editingReservation && currentUser.role !== 'ADMIN') {
+            showReservationError(LAB_OPERATION_NOTICE)
             return
         }
 

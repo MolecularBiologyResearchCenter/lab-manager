@@ -39,6 +39,7 @@ import { performanceTrace } from '@/lib/performance'
 import { getMicrosoftGroupMembershipStatus, syncUserMicrosoftGroupMembership, verifyMicrosoftDirectoryUser } from '@/lib/microsoft-group-sync'
 import { isKitasatoEmail, KITASATO_EMAIL_ERROR, normalizeEmail } from '@/lib/university-email'
 import { AFFILIATION_TYPES, ENROLLMENT_STATUSES } from '@/lib/user-lifecycle'
+import { isBeforeLabOperationStart, LAB_OPERATION_NOTICE } from '@/lib/lab-operation-policy'
 
 /**
  * Get the current quarter (1, 2, or 3) based on the month
@@ -188,6 +189,7 @@ export async function createReservation(equipmentId: string, userId: string, sta
     const currentUser = await trace.measure('auth', requireUser)
     if (currentUser.id !== userId) throw new Error('他のユーザーの予約は作成できません。')
     if (currentUser.enrollmentStatus !== 'ACTIVE') throw new Error('現在の在籍状態では新規予約を作成できません。')
+    if (isBeforeLabOperationStart(startTime)) return { success: false, error: LAB_OPERATION_NOTICE }
 
     const equipment = await trace.measure('prismaQuery', () => prisma.equipment.findUnique({ where: { id: equipmentId }, select: { name: true } }))
     if (!equipment) return { success: false, error: '指定された機器が見つかりません。' }
@@ -271,6 +273,7 @@ export async function logReagentUsage(userId: string, reagentId: string, quantit
     const currentUser = await requireUser()
     if (currentUser.id !== userId) throw new Error('他のユーザーの利用記録は作成できません。')
     if (currentUser.enrollmentStatus !== 'ACTIVE') throw new Error('現在の在籍状態では有料サービスを利用できません。')
+    if (isBeforeLabOperationStart()) throw new Error(LAB_OPERATION_NOTICE)
     const reagent = await prisma.reagent.findUnique({
         where: { id: reagentId },
     })
@@ -348,6 +351,7 @@ export async function updateReservation(
     if (currentUser.role !== 'ADMIN' && userId !== currentUser.id) {
         throw new Error('予約者を変更する権限がありません。')
     }
+    if (currentUser.role !== 'ADMIN' && isBeforeLabOperationStart(startTime)) return { success: false, error: LAB_OPERATION_NOTICE }
     if (existingReservation.status !== 'active') return { success: false, error: 'この予約は変更できない状態です。' }
     const equipment = await prisma.equipment.findUnique({ where: { id: equipmentId }, select: { name: true } })
     if (!equipment) return { success: false, error: '指定された機器が見つかりません。' }

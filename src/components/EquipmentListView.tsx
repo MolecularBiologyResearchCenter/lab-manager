@@ -22,6 +22,7 @@ import { showError, showSuccess } from '@/lib/error-notifier'
 import { useRouter } from 'next/navigation'
 import { useUserLanguage } from '@/components/UserLanguageProvider'
 import ProcessingOverlay from '@/components/ProcessingOverlay'
+import { isBeforeLabOperationStart, LAB_OPERATION_NOTICE } from '@/lib/lab-operation-policy'
 
 interface Equipment {
     id: string
@@ -69,6 +70,10 @@ export default function EquipmentListView({ equipmentList, currentUser, reservat
 
         if (!selectedEquipment || !startTime || !endTime) {
             showError(t('completeFields'))
+            return
+        }
+        if (isBeforeLabOperationStart(startTime)) {
+            showError(LAB_OPERATION_NOTICE)
             return
         }
 

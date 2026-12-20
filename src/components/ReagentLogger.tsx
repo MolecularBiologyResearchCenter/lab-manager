@@ -15,6 +15,7 @@ import { logReagentUsage } from '@/app/actions'
 import { useRouter } from 'next/navigation'
 import { showError, showSuccess } from '@/lib/error-notifier'
 import { useUserLanguage } from '@/components/UserLanguageProvider'
+import { isBeforeLabOperationStart, LAB_OPERATION_NOTICE } from '@/lib/lab-operation-policy'
 
 interface Reagent {
     id: string
@@ -51,6 +52,10 @@ export default function ReagentLogger({ reagents, currentUser }: Props) {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
         if (!selectedReagent) return
+        if (isBeforeLabOperationStart()) {
+            showError(LAB_OPERATION_NOTICE)
+            return
+        }
 
         try {
             await logReagentUsage(currentUser.id, selectedReagent, quantity)
