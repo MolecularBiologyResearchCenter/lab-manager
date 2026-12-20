@@ -96,10 +96,10 @@ export default function MyPage() {
         setWithdrawing(true)
         try {
             await withdrawCurrentUser()
-            showSuccess('退会を受け付けました。ご利用ありがとうございました。')
+            showSuccess(t('withdrawalAccepted'))
             router.replace('/login')
         } catch (error) {
-            showError('退会処理に失敗しました: ' + (error as Error).message)
+            showError(t('withdrawalFailed') + (error as Error).message)
             setWithdrawing(false)
         }
     }
@@ -130,7 +130,7 @@ export default function MyPage() {
                         <UserRound className="h-9 w-9" />
                     </div>
                     <h2 className="mt-4 text-lg font-semibold text-slate-800">{user.name}</h2>
-                    <p className="mt-1 text-xs text-slate-500">{user.role === 'ADMIN' ? '管理者' : user.role === 'CENTER_DIRECTOR' ? 'センター長' : '一般ユーザー'}</p>
+                    <p className="mt-1 text-xs text-slate-500">{user.role === 'ADMIN' ? t('roleAdmin') : user.role === 'CENTER_DIRECTOR' ? t('roleCenterDirector') : t('roleUser')}</p>
                 </section>
 
                 <section className="app-surface divide-y divide-slate-100 px-5 md:px-6">
@@ -157,7 +157,7 @@ export default function MyPage() {
                     </div>
 
                     <div className="grid gap-2 py-5 md:grid-cols-[9rem_1fr] md:items-center">
-                        <span className="app-label flex items-center gap-2"><Mail className="h-4 w-4 text-slate-400" />メール</span>
+                        <span className="app-label flex items-center gap-2"><Mail className="h-4 w-4 text-slate-400" />{t('email')}</span>
                         <strong className="break-all text-sm font-medium text-slate-800">{user.email}</strong>
                     </div>
 
@@ -205,11 +205,11 @@ export default function MyPage() {
 
             {user.role === 'USER' && (
                 <section className="mt-8 rounded-2xl border border-red-200 bg-red-50 p-5">
-                    <h2 className="text-base font-semibold text-red-900">退会</h2>
-                    <p className="mt-2 text-sm leading-6 text-red-800">退会するとアカウントが削除され、ログインできなくなります。予約・請求などの履歴は個人情報を切り離して保持されます。</p>
+                    <h2 className="text-base font-semibold text-red-900">{t('withdrawal')}</h2>
+                    <p className="mt-2 text-sm leading-6 text-red-800">{t('withdrawalDescription')}</p>
                     <Button type="button" variant="destructive" disabled={withdrawing} onClick={() => setShowWithdrawalConfirm(true)} className="mt-4 min-h-11 min-w-36 rounded-xl border border-red-800 !bg-red-700 px-5 font-semibold !text-white shadow-sm hover:!bg-red-800 focus-visible:ring-red-700">
                         <Trash2 className="h-4 w-4" />
-                        {withdrawing ? '退会処理中です' : '退会する'}
+                        {withdrawing ? t('withdrawalInProgress') : t('withdraw')}
                     </Button>
                 </section>
             )}
@@ -217,14 +217,14 @@ export default function MyPage() {
             {showWithdrawalConfirm && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-4" role="presentation">
                     <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="withdrawal-confirm-title">
-                        <h2 id="withdrawal-confirm-title" className="text-xl font-bold text-slate-900">退会の確認</h2>
-                        <p className="mt-4 text-base leading-7 text-slate-700">退会するとセンターに入室できなくなります。メーリングリストには残ります。</p>
+                        <h2 id="withdrawal-confirm-title" className="text-xl font-bold text-slate-900">{t('withdrawalConfirmTitle')}</h2>
+                        <p className="mt-4 text-base leading-7 text-slate-700">{t('withdrawalConfirmMessage')}</p>
                         <div className="mt-6 flex justify-end gap-3">
                             <Button type="button" variant="outline" onClick={() => setShowWithdrawalConfirm(false)} className="rounded-xl border-slate-300 px-5">
-                                キャンセル
+                                {t('cancel')}
                             </Button>
                             <Button type="button" variant="destructive" onClick={handleWithdraw} className="rounded-xl border border-red-800 !bg-red-700 px-5 font-semibold !text-white hover:!bg-red-800">
-                                退会する
+                                {t('withdraw')}
                             </Button>
                         </div>
                     </div>

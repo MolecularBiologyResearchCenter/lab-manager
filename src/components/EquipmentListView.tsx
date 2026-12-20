@@ -68,7 +68,7 @@ export default function EquipmentListView({ equipmentList, currentUser, reservat
         e.preventDefault()
 
         if (!selectedEquipment || !startTime || !endTime) {
-            showError('全ての項目を入力してください。')
+            showError(t('completeFields'))
             return
         }
 
@@ -76,14 +76,14 @@ export default function EquipmentListView({ equipmentList, currentUser, reservat
         try {
             const result = await createReservation(selectedEquipment, currentUser.id, startTime, endTime, phoneNumber, crypto.randomUUID())
             if (!result.success) {
-                showError('予約に失敗しました: ' + result.error)
+                showError(t('bookingFailed') + ': ' + result.error)
                 return
             }
-            showSuccess('予約が完了しました!')
+            showSuccess(t('bookingCompleted'))
             setIsDialogOpen(false)
             router.refresh()
         } catch {
-            showError('予約に失敗しました。画面を更新して、もう一度お試しください。')
+            showError(t('bookingFailed'))
         } finally {
             setSubmitting(false)
         }
@@ -198,7 +198,7 @@ export default function EquipmentListView({ equipmentList, currentUser, reservat
 
                         <div className="space-y-4">
                             <div>
-                                <Label className="text-base">開始日時</Label>
+                                <Label className="text-base">{t('startDateTime')}</Label>
                                 <input
                                     type="datetime-local"
                                     value={startTime ? new Date(startTime.getTime() - startTime.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ''}
@@ -209,7 +209,7 @@ export default function EquipmentListView({ equipmentList, currentUser, reservat
                                 />
                             </div>
                             <div>
-                                <Label className="text-base">終了日時</Label>
+                                <Label className="text-base">{t('endDateTime')}</Label>
                                 <input
                                     type="datetime-local"
                                     value={endTime ? new Date(endTime.getTime() - endTime.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ''}

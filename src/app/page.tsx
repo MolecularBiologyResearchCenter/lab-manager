@@ -62,7 +62,7 @@ export default function HomePage() {
                     fiscalYear,
                     quarterLabel,
                 } = await getDashboardData()
-                setPeriodLabel(`${fiscalYear}年 ${quarterLabel}`)
+                setPeriodLabel(language === 'en' ? `${fiscalYear} ${quarterLabel}` : `${fiscalYear}年 ${quarterLabel}`)
 
                 setUsageLogs(fetchedUsageLogs)
                 setTotalCost(fetchedTotalCost)
@@ -84,7 +84,7 @@ export default function HomePage() {
             }
         }
         loadData()
-    }, [router])
+    }, [language, router])
 
     if (error) {
         return (
@@ -155,7 +155,7 @@ export default function HomePage() {
     return (
         <div className="content-wrapper app-page">
             <div className="mb-6">
-                <h1 className="app-page-title">{greeting}、{user.name}さん</h1>
+                <h1 className="app-page-title">{greeting}{language === 'en' ? ', ' : '、'}{user.name}{language === 'en' ? '' : 'さん'}</h1>
                 <p className="app-page-description">{t('todaySchedule')}</p>
             </div>
 
@@ -196,7 +196,7 @@ export default function HomePage() {
                         >
                             <span>{t('futureReservations')}</span>
                             <span className="flex items-center gap-2 text-xs text-slate-500">
-                                {futureReservations.length}件
+                                {futureReservations.length}{language === 'en' ? ` ${t('itemsCount')}` : t('itemsCount')}
                                 {showFutureReservations ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                             </span>
                         </button>
@@ -232,7 +232,7 @@ export default function HomePage() {
                             {showDetails ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                         </button>
                     </div>
-                    <p className="mt-5 text-3xl font-bold tracking-tight text-slate-800 md:text-4xl">{totalCost.toLocaleString()}円</p>
+                    <p className="mt-5 text-3xl font-bold tracking-tight text-slate-800 md:text-4xl">{language === 'en' ? '¥' : ''}{totalCost.toLocaleString()}{language === 'en' ? '' : t('currency')}</p>
 
                     {showDetails && (
                         <div className="mt-5 border-t border-slate-100 pt-3">
@@ -243,15 +243,15 @@ export default function HomePage() {
                                     {annualRegistrationFee > 0 && (
                                         <div className="grid grid-cols-[4.5rem_1fr_auto] gap-2 py-2 text-xs">
                                             <span className="text-slate-500">—</span>
-                                            <span className="truncate text-slate-700">年間登録料</span>
-                                            <span className="font-medium text-slate-700">{annualRegistrationFee.toLocaleString()}円</span>
+                                            <span className="truncate text-slate-700">{t('annualRegistrationFee')}</span>
+                                            <span className="font-medium text-slate-700">{language === 'en' ? '¥' : ''}{annualRegistrationFee.toLocaleString()}{language === 'en' ? '' : t('currency')}</span>
                                         </div>
                                     )}
                                     {usageLogs.map((log: any) => (
                                         <div key={log.id} className="grid grid-cols-[4.5rem_1fr_auto] gap-2 py-2 text-xs">
                                             <span className="text-slate-500">{formatDate(log.date)}</span>
                                             <span className="truncate text-slate-700">{log.reagent.name}</span>
-                                            <span className="font-medium text-slate-700">{log.totalCost.toLocaleString()}円</span>
+                                            <span className="font-medium text-slate-700">{language === 'en' ? '¥' : ''}{log.totalCost.toLocaleString()}{language === 'en' ? '' : t('currency')}</span>
                                         </div>
                                     ))}
                                 </div>
@@ -302,7 +302,7 @@ export default function HomePage() {
                         <div className="app-surface mt-3 flex items-center gap-4 p-4">
                             {/* Seal images may be stored as data URLs or in external storage. */}
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={user.sealImage} alt="現在の印鑑画像" className="h-14 w-14 object-contain" />
+                            <img src={user.sealImage} alt={t('currentSealImage')} className="h-14 w-14 object-contain" />
                             <span className="text-sm text-slate-600">{t('currentSealImage')}</span>
                         </div>
                     )}
@@ -312,7 +312,7 @@ export default function HomePage() {
             {user.role === 'ADMIN' && (
                 <Link href="/admin" className="app-surface mt-3 flex min-h-16 items-center gap-4 p-4 transition hover:shadow-md">
                     <span className="grid h-10 w-10 place-items-center rounded-xl bg-slate-100 text-slate-700"><Settings className="h-5 w-5" /></span>
-                    <span className="text-sm font-semibold text-slate-800">管理画面</span>
+                    <span className="text-sm font-semibold text-slate-800">{t('adminConsole')}</span>
                     <ChevronRight className="ml-auto h-4 w-4 text-slate-400" />
                 </Link>
             )}
