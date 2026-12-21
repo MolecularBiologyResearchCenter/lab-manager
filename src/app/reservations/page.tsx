@@ -1,9 +1,7 @@
 import { prisma } from '@/lib/prisma'
-import ReservationCalendar from '@/components/ReservationCalendar'
-import EquipmentListView from '@/components/EquipmentListView'
+import ResponsiveReservationView from '@/components/ResponsiveReservationView'
 import { getCurrentUser, getEquipmentList } from '@/app/actions'
 import { redirect } from 'next/navigation'
-import ReservationViewToggle from '@/components/ReservationViewToggle'
 import UserLanguageText from '@/components/UserLanguageText'
 import { performanceTrace } from '@/lib/performance'
 
@@ -42,8 +40,9 @@ export default async function ReservationsPage(props: { searchParams: Promise<{ 
             userExtension: res.user?.extension || res.userExtensionSnapshot || undefined,
         }))
 
-        // Get view preference from URL params, default to 'calendar'
-        const view = searchParams.view || 'calendar'
+        const view = searchParams.view === 'list' || searchParams.view === 'calendar'
+            ? searchParams.view
+            : undefined
 
         return (
             <div className="content-wrapper app-page">
@@ -54,27 +53,15 @@ export default async function ReservationsPage(props: { searchParams: Promise<{ 
                     </div>
                 </div>
 
-                <ReservationViewToggle currentView={view} />
-
-                {view === 'list' ? (
-                    <EquipmentListView
-                        equipmentList={equipmentList}
-                        currentUser={{
-                            ...currentUser,
-                            extension: currentUser.extension || undefined
-                        }}
-                        reservations={reservations}
-                    />
-                ) : (
-                    <ReservationCalendar
-                        reservations={events}
-                        equipmentList={equipmentList}
-                        currentUser={{
-                            ...currentUser,
-                            extension: currentUser.extension || undefined
-                        }}
-                    />
-                )}
+                <ResponsiveReservationView
+                    initialView={view}
+                    equipmentList={equipmentList}
+                    currentUser={{
+                        ...currentUser,
+                        extension: currentUser.extension || undefined
+                    }}
+                    reservations={events}
+                />
             </div>
         )
     })

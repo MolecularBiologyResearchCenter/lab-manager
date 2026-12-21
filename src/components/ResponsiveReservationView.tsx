@@ -1,0 +1,44 @@
+'use client'
+
+import { useEffect, useState, type ComponentProps } from 'react'
+import EquipmentListView from '@/components/EquipmentListView'
+import ReservationCalendar from '@/components/ReservationCalendar'
+import ReservationViewToggle from '@/components/ReservationViewToggle'
+
+type CalendarProps = ComponentProps<typeof ReservationCalendar>
+type EquipmentListProps = ComponentProps<typeof EquipmentListView>
+
+interface Props {
+    initialView?: 'list' | 'calendar'
+    equipmentList: EquipmentListProps['equipmentList']
+    currentUser: CalendarProps['currentUser']
+    reservations: CalendarProps['reservations']
+}
+
+export default function ResponsiveReservationView({ initialView, equipmentList, currentUser, reservations }: Props) {
+    const [view, setView] = useState<'list' | 'calendar' | null>(initialView ?? null)
+
+    useEffect(() => {
+        if (initialView) return
+
+        const mediaQuery = window.matchMedia('(max-width: 767px)')
+        const updateView = () => setView(mediaQuery.matches ? 'list' : 'calendar')
+        updateView()
+        mediaQuery.addEventListener('change', updateView)
+        return () => mediaQuery.removeEventListener('change', updateView)
+    }, [initialView])
+
+    return (
+        <>
+            <ReservationViewToggle currentView={view ?? 'list'} />
+            {view === 'list' ? (
+                <EquipmentListView equipmentList={equipmentList} currentUser={currentUser} reservations={reservations} />
+            ) : view === 'calendar' ? (
+                <ReservationCalendar reservations={reservations} equipmentList={equipmentList} currentUser={currentUser} />
+            ) : (
+                <div className="min-h-80" aria-hidden="true" />
+            )}
+        </>
+    )
+}
+
