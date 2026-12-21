@@ -73,6 +73,10 @@ export default function EquipmentListView({ equipmentList, currentUser, reservat
             return
         }
         if (isBeforeLabOperationStart(startTime)) {
+            // Close the reservation dialog before showing the global notice.
+            // Keeping it mounted underneath lets a mobile tap on OK fall
+            // through and submit the same pre-launch reservation again.
+            setIsDialogOpen(false)
             showError(LAB_OPERATION_NOTICE)
             return
         }

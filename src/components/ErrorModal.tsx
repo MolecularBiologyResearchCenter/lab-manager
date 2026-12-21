@@ -115,6 +115,11 @@ export default function ErrorModal() {
                             event.stopPropagation()
                             close()
                         }}
+                        onTouchEnd={(event) => {
+                            event.preventDefault()
+                            event.stopPropagation()
+                            close()
+                        }}
                         onPointerDown={(event) => event.stopPropagation()}
                         className={`rounded-xl px-6 py-3 font-semibold text-white outline-none transition focus-visible:ring-2 focus-visible:ring-offset-2 ${style.button}`}
                     >
