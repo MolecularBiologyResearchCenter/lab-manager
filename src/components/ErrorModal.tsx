@@ -61,7 +61,7 @@ export default function ErrorModal() {
         const handleKeyboardClose = (event: KeyboardEvent) => {
             if (event.key !== 'Enter' && event.key !== ' ') return
             event.preventDefault()
-            setMessages((currentMessages) => currentMessages.slice(1))
+            setMessages([])
         }
 
         document.addEventListener('keydown', handleKeyboardClose)
@@ -75,7 +75,7 @@ export default function ErrorModal() {
     const messageText = current.kind === 'error'
         ? translateErrorMessage(current.message, language)
         : current.message
-    const close = () => setMessages((currentMessages) => currentMessages.slice(1))
+    const close = () => setMessages([])
 
     return createPortal(
         <div
@@ -109,6 +109,10 @@ export default function ErrorModal() {
                         ref={okButtonRef}
                         type="button"
                         onClick={(event) => {
+                            event.stopPropagation()
+                            close()
+                        }}
+                        onPointerUp={(event) => {
                             event.stopPropagation()
                             close()
                         }}

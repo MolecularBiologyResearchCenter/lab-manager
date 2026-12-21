@@ -65,7 +65,8 @@ export default function ReagentLogger({ reagents, currentUser }: Props) {
             setQuantity(1)
             setSelectedReagent('')
         } catch (error) {
-            showError(t('recordFailed') + (error as Error).message)
+            const message = (error as Error).message
+            showError(t('recordFailed') + message)
         }
     }
 
