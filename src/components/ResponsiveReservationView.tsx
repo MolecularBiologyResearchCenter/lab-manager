@@ -13,9 +13,10 @@ interface Props {
     equipmentList: EquipmentListProps['equipmentList']
     currentUser: CalendarProps['currentUser']
     reservations: CalendarProps['reservations']
+    equipmentReservations: EquipmentListProps['reservations']
 }
 
-export default function ResponsiveReservationView({ initialView, equipmentList, currentUser, reservations }: Props) {
+export default function ResponsiveReservationView({ initialView, equipmentList, currentUser, reservations, equipmentReservations }: Props) {
     const [view, setView] = useState<'list' | 'calendar' | null>(initialView ?? null)
 
     useEffect(() => {
@@ -32,7 +33,7 @@ export default function ResponsiveReservationView({ initialView, equipmentList, 
         <>
             <ReservationViewToggle currentView={view ?? 'list'} />
             {view === 'list' ? (
-                <EquipmentListView equipmentList={equipmentList} currentUser={currentUser} reservations={reservations} />
+                <EquipmentListView equipmentList={equipmentList} currentUser={currentUser} reservations={equipmentReservations} />
             ) : view === 'calendar' ? (
                 <ReservationCalendar reservations={reservations} equipmentList={equipmentList} currentUser={currentUser} />
             ) : (

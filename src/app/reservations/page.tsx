@@ -61,6 +61,7 @@ export default async function ReservationsPage(props: { searchParams: Promise<{ 
                         extension: currentUser.extension || undefined
                     }}
                     reservations={events}
+                    equipmentReservations={reservations}
                 />
             </div>
         )

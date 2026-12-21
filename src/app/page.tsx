@@ -163,7 +163,7 @@ export default function HomePage() {
                 <section className="app-surface p-5 md:p-6">
                     <div className="mb-3 flex items-center justify-between gap-3">
                         <h2 className="font-semibold text-slate-800">{t('todaysReservations')}</h2>
-                        <Link href="/reservations?view=calendar" className="text-xs font-medium text-blue-700 hover:underline">
+                        <Link href="/reservations" className="text-xs font-medium text-blue-700 hover:underline">
                             {t('seeAll')}
                         </Link>
                     </div>
