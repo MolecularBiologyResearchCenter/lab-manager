@@ -21,7 +21,7 @@ import Image from 'next/image'
 
 const adminNavigation = [
     { href: '/admin', label: '概要', icon: LayoutDashboard },
-    { href: '/reservations?view=calendar', label: 'カレンダー', icon: CalendarDays },
+    { href: '/reservations', label: '機器予約', icon: CalendarDays },
     { href: '/admin/invoices', label: '請求書', icon: FileText },
     { href: '/admin/usage-logs', label: '利用料金', icon: DollarSign },
     { href: '/admin/reagents', label: 'サービス', icon: FlaskConical },

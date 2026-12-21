@@ -75,7 +75,10 @@ export default function ErrorModal() {
     const messageText = current.kind === 'error'
         ? translateErrorMessage(current.message, language)
         : current.message
-    const close = () => setMessages([])
+    // Defer unmounting until the current pointer/click sequence has finished.
+    // Otherwise mobile browsers can retarget the remaining click to the
+    // reservation form underneath and immediately emit the same error again.
+    const close = () => window.setTimeout(() => setMessages([]), 0)
 
     return createPortal(
         <div
