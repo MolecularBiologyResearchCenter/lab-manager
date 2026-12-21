@@ -22,7 +22,10 @@ export default function ResponsiveReservationView({ initialView, equipmentList, 
     useEffect(() => {
         if (initialView) return
 
-        const mediaQuery = window.matchMedia('(max-width: 767px)')
+        // Some mobile browsers report a layout viewport wider than 767px.
+        // Treat touch devices as mobile too so the equipment list remains the
+        // practical default on phones and tablets.
+        const mediaQuery = window.matchMedia('(max-width: 1023px), (pointer: coarse)')
         const updateView = () => setView(mediaQuery.matches ? 'list' : 'calendar')
         updateView()
         mediaQuery.addEventListener('change', updateView)
