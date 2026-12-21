@@ -1,6 +1,6 @@
 'use client'
 
-import { type ComponentProps } from 'react'
+import { useEffect, useState, type ComponentProps } from 'react'
 import EquipmentListView from '@/components/EquipmentListView'
 import ReservationCalendar from '@/components/ReservationCalendar'
 import ReservationViewToggle from '@/components/ReservationViewToggle'
@@ -17,11 +17,22 @@ interface Props {
 }
 
 export default function ResponsiveReservationView({ initialView, equipmentList, currentUser, reservations, equipmentReservations }: Props) {
-    const view = initialView ?? 'list'
+    const [view, setView] = useState<'list' | 'calendar' | null>(initialView ?? null)
+
+    useEffect(() => {
+        if (initialView) return
+
+        // Keep this breakpoint in sync with ReservationCalendar's mobile
+        // layout (window.innerWidth < 768).
+        const updateView = () => setView(window.innerWidth < 768 ? 'list' : 'calendar')
+        updateView()
+        window.addEventListener('resize', updateView)
+        return () => window.removeEventListener('resize', updateView)
+    }, [initialView])
 
     return (
         <>
-            <ReservationViewToggle currentView={view} />
+            {view && <ReservationViewToggle currentView={view} />}
             {view === 'list' ? (
                 <EquipmentListView equipmentList={equipmentList} currentUser={currentUser} reservations={equipmentReservations} />
             ) : view === 'calendar' ? (
