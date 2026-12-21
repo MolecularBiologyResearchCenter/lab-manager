@@ -42,7 +42,7 @@ export default async function ReservationsPage(props: { searchParams: Promise<{ 
 
         const view = searchParams.view === 'list' || searchParams.view === 'calendar'
             ? searchParams.view
-            : undefined
+            : 'list'
 
         return (
             <div className="content-wrapper app-page">

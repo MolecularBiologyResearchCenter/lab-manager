@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type ComponentProps } from 'react'
+import { type ComponentProps } from 'react'
 import EquipmentListView from '@/components/EquipmentListView'
 import ReservationCalendar from '@/components/ReservationCalendar'
 import ReservationViewToggle from '@/components/ReservationViewToggle'
@@ -17,24 +17,11 @@ interface Props {
 }
 
 export default function ResponsiveReservationView({ initialView, equipmentList, currentUser, reservations, equipmentReservations }: Props) {
-    const [view, setView] = useState<'list' | 'calendar' | null>(initialView ?? null)
-
-    useEffect(() => {
-        if (initialView) return
-
-        // Some mobile browsers report a layout viewport wider than 767px.
-        // Treat touch devices as mobile too so the equipment list remains the
-        // practical default on phones and tablets.
-        const mediaQuery = window.matchMedia('(max-width: 1023px), (pointer: coarse)')
-        const updateView = () => setView(mediaQuery.matches ? 'list' : 'calendar')
-        updateView()
-        mediaQuery.addEventListener('change', updateView)
-        return () => mediaQuery.removeEventListener('change', updateView)
-    }, [initialView])
+    const view = initialView ?? 'list'
 
     return (
         <>
-            <ReservationViewToggle currentView={view ?? 'list'} />
+            <ReservationViewToggle currentView={view} />
             {view === 'list' ? (
                 <EquipmentListView equipmentList={equipmentList} currentUser={currentUser} reservations={equipmentReservations} />
             ) : view === 'calendar' ? (
