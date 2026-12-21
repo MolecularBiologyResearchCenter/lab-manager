@@ -9,6 +9,10 @@ const NEW_USER_NOTIFICATION_TYPE = 'NEW_USER_REGISTRATION'
 const MICROSOFT_GROUP_SYNC_FAILURE_TYPE = 'MICROSOFT_GROUP_SYNC_FAILURE'
 // 通知機能の切り替え時に取りこぼした登録を救済できる期間。
 const RECENT_REGISTRATION_LOOKBACK_MS = 30 * 24 * 60 * 60 * 1000
+const NOTIFICATION_SYNC_INTERVAL_MS = 60 * 1000
+const NOTIFICATION_AUDIT_INTERVAL_MS = 5 * 60 * 1000
+let lastNotificationSyncAt = 0
+const lastNotificationAuditAtByUser = new Map<string, number>()
 
 function isMissingRetryColumn(error: unknown) {
     return Boolean(error && typeof error === 'object' && 'code' in error && error.code === 'P2022')
@@ -160,10 +164,14 @@ export async function GET() {
             return apiErrorResponse(403, API_ERROR_CODES.FORBIDDEN, 'この操作を行う権限がありません。', '管理者またはセンター長権限でログインしてください。', requestId)
         }
 
-        await trace.measure('prismaQuery', async () => {
-            await syncInvoiceIssueReminder()
-            await syncRecentRegistrationNotifications(currentUser!)
-        })
+        const now = Date.now()
+        if (now - lastNotificationSyncAt >= NOTIFICATION_SYNC_INTERVAL_MS) {
+            lastNotificationSyncAt = now
+            await trace.measure('prismaQuery', async () => {
+                await syncInvoiceIssueReminder()
+                await syncRecentRegistrationNotifications(currentUser!)
+            })
+        }
 
         // Both reads must follow notification synchronization, but are independent.
         const [notifications, unreadCount] = await trace.measure('prismaQuery', () => Promise.all([
@@ -242,13 +250,17 @@ export async function GET() {
             }),
         ]))
 
-        await recordAuditLog({
-            actor: currentUser,
-            action: 'ADMIN_NOTIFICATION_VIEW',
-            targetType: 'AdminNotification',
-            summary: '管理者通知を閲覧しました。',
-            metadata: { notificationCount: notifications.length },
-        })
+        const lastAuditAt = lastNotificationAuditAtByUser.get(currentUser!.id) ?? 0
+        if (now - lastAuditAt >= NOTIFICATION_AUDIT_INTERVAL_MS) {
+            lastNotificationAuditAtByUser.set(currentUser!.id, now)
+            await recordAuditLog({
+                actor: currentUser,
+                action: 'ADMIN_NOTIFICATION_VIEW',
+                targetType: 'AdminNotification',
+                summary: '管理者通知を閲覧しました。',
+                metadata: { notificationCount: notifications.length },
+            })
+        }
 
         trace.finish()
         return apiSuccessResponse({

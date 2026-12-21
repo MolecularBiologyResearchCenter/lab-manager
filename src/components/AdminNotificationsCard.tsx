@@ -49,7 +49,9 @@ export default function AdminNotificationsCard() {
 
     useEffect(() => {
         void fetchNotifications()
-        const intervalId = window.setInterval(() => void fetchNotifications(), 12000)
+        const intervalId = window.setInterval(() => {
+            if (document.visibilityState === 'visible') void fetchNotifications()
+        }, 60000)
         const refreshOnFocus = () => void fetchNotifications()
         const refreshOnVisibility = () => {
             if (document.visibilityState === 'visible') void fetchNotifications()
